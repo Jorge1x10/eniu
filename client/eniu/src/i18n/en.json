@@ -1100,5 +1100,11 @@
   "Paga con tarjeta: llevar terminal": "Pays by card: bring the card reader",
   "Paga en efectivo": "Pays in cash",
   "Paga en efectivo con {{amount}}": "Pays in cash with {{amount}}",
-  "Paga en efectivo con {{amount}} · cambio {{change}}": "Pays in cash with {{amount}} · change {{change}}"
+  "Paga en efectivo con {{amount}} · cambio {{change}}": "Pays in cash with {{amount}} · change {{change}}",
+  "Filtrar por tipo de pedido": "Filter by order type",
+  "con pedidos por aceptar": "with orders to accept",
+  "Aparecerán aquí en cuanto llegue uno.": "They will show up here as soon as one arrives.",
+  "Ver todos los pedidos": "See all orders",
+  "No hay pedidos para llevar abiertos": "No open pickup orders",
+  "No hay pedidos a domicilio abiertos": "No open delivery orders"
 }

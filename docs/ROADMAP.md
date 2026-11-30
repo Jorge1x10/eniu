@@ -72,8 +72,9 @@ igual que los pedidos.
       en el mismo ajuste de Pedidos.
 - [x] Estado "En camino" (sólo domicilio); entregado es cobrar. Comanda con
       dirección y forma de pago; el cobro arranca con lo que dijo el cliente.
-- [ ] Filtro por canal (mesa, para llevar, domicilio) en Pedidos.
-      Sin horario de entrega: el negocio sólo marca el estado del pedido.
+- [x] Filtro por tipo de pedido (mesas, para llevar, a domicilio) en
+      Pedidos, con cuántas cuentas tiene cada uno y aviso de pedidos por
+      aceptar. Sin horario de entrega: el negocio sólo marca el estado.
 - [ ] Rappi, Uber Eats y DiDi Food: integración como proveedor de POS
       (DiDi y Rappi primero) o por un agregador. Requiere que Eniu pida
       acceso a cada plataforma.
