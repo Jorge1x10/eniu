@@ -5,9 +5,8 @@ import { Link, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import PlanBadge from "../../auth/components/PlanBadge";
-import { usePlan } from "../../auth/hooks/usePlan";
 import { useBusiness } from "../../Business/services/useBusiness";
-import { formatCurrency, formatDate } from "../../../i18n/formats";
+import { formatCurrency } from "../../../i18n/formats";
 import CheckoutDialog from "../../Cash/components/CheckoutDialog";
 import ChannelFilter from "../components/ChannelFilter";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -71,7 +70,6 @@ export default function OrdersPage() {
 
 function OrdersBoard({ business }) {
   const { t } = useTranslation();
-  const { limits } = usePlan();
   const { setOrdering, setOrderStatus, cancelItem, closeAccount } = useOrderingService(business.id);
   // La consulta en vivo (y el sonido de pedido nuevo) vive en el panel: así
   // el contador de la barra lateral y esta pantalla nunca se contradicen.
@@ -257,7 +255,7 @@ function OrdersBoard({ business }) {
 
       <ChannelFilter options={channelOptions} value={activeChannel} onChange={changeChannel} />
 
-      <OrderingNotice ordering={ordering} trialEnds={limits?.orders_free_until} />
+      <OrderingNotice ordering={ordering} />
       {error && (
         <p role="status" className="flex items-center gap-2 rounded-xl bg-eniu-sand px-4 py-3 text-sm font-semibold">
           <WifiOff size={16} aria-hidden="true" /> {t("Sin conexión con el servidor. Reintentando…")}
@@ -380,30 +378,22 @@ function OrdersBoard({ business }) {
   );
 }
 
-function OrderingNotice({ ordering, trialEnds }) {
+function OrderingNotice({ ordering }) {
   const { t } = useTranslation();
   if (!ordering) return null;
   if (ordering.reason === "plan") {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-eniu-sand px-4 py-3 text-sm font-semibold">
-        <p>{t("Tu plan actual no incluye pedidos desde la mesa. El menú se sigue viendo, pero nadie puede pedir.")}</p>
+        <p>{t("Pedidos, mesas y caja vienen con Esencial. Tu menú se sigue viendo, pero nadie puede pedir.")}</p>
         <PlanBadge />
       </div>
     );
   }
+  if (ordering.enabled) return null;
   return (
-    <>
-      {!ordering.enabled && (
-        <p role="status" className="rounded-2xl bg-eniu-sand px-4 py-3 text-sm font-semibold">
-          {t("Pedidos en pausa. Tus clientes ven el menú, pero no pueden pedir hasta que los reanudes.")}
-        </p>
-      )}
-      {trialEnds && (
-        <p className="text-sm text-eniu-muted">
-          {t("Los pedidos son gratis hasta el {{date}}.", { date: formatDate(new Date(`${trialEnds}T12:00:00`), { day: "numeric", month: "long", year: "numeric" }) })}
-        </p>
-      )}
-    </>
+    <p role="status" className="rounded-2xl bg-eniu-sand px-4 py-3 text-sm font-semibold">
+      {t("Pedidos en pausa. Tus clientes ven el menú, pero no pueden pedir hasta que los reanudes.")}
+    </p>
   );
 }
 

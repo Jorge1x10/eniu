@@ -15,7 +15,7 @@ function toAmount(text) {
  * para todas las colonias que atiende, pedido mínimo opcional y la lista de
  * colonias (una por renglón). El cliente elige su colonia de esa lista.
  */
-export default function DeliverySettings({ businessId, onChange }) {
+export default function DeliverySettings({ businessId, locked = false, onChange }) {
   const { t } = useTranslation();
   const id = useId();
   const { getDelivery, setDelivery } = useOrderingService(businessId);
@@ -83,8 +83,9 @@ export default function DeliverySettings({ businessId, onChange }) {
         type="button"
         role="switch"
         aria-checked={form.enabled}
+        disabled={locked && !form.enabled}
         onClick={() => update({ enabled: !form.enabled })}
-        className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-eniu-warm px-4 text-left"
+        className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-eniu-warm px-4 text-left disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span>
           <span className="block font-bold">{t("Entregar a domicilio")}</span>

@@ -112,8 +112,8 @@ _EN = {
     "Pedido no encontrado": "Order not found",
     "Producto del pedido no encontrado": "Order item not found",
     "Todavía no tienes pedidos en esta mesa": "You don't have any orders at this table yet",
-    "Tu plan actual no incluye pedidos desde la mesa": (
-        "Your current plan doesn't include table ordering"
+    "Tu plan actual no incluye pedidos, mesas ni caja": (
+        "Your current plan doesn't include orders, tables or the cash register"
     ),
     "Un pedido puede tener hasta {limit} productos": "An order can have up to {limit} items",
     "Un pedido sólo puede avanzar de estado": "An order can only move forward",

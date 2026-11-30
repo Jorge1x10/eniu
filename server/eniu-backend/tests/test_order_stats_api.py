@@ -123,36 +123,3 @@ class OrderStatsTestCase(OrderingTestCase):
 
     def test_solo_el_dueno(self):
         self.assertEqual(self.stats(token=self.outsider_token).status_code, 403)
-
-
-class FreePlanOrderStatsTestCase(OrderStatsTestCase):
-    paid_owner = False
-    expected_scope = "summary"
-
-    def setUp(self):
-        super().setUp()
-        # El gratuito recibe pedidos durante la prueba; sus estadísticas son
-        # las de los últimos 7 días, como el resumen de visitas.
-        self.app.config["ORDERS_FREE_PLAN_UNTIL"] = "2999-12-31"
-
-    def tearDown(self):
-        self.app.config.pop("ORDERS_FREE_PLAN_UNTIL", None)
-        super().tearDown()
-
-    def test_ve_los_ultimos_siete_dias(self):
-        data = self.stats().json
-        self.assertEqual(data["scope"], "summary")
-
-    def test_no_puede_pedir_periodos_mas_largos(self):
-        start = (datetime.now(ZONE).date() - timedelta(days=29)).isoformat()
-        response = self.stats(f"?from={start}")
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(response.json["code"], "plan_limit")
-
-    # Las pruebas heredadas valen igual para el gratuito dentro de 7 días;
-    # éstas piden más atrás y no aplican.
-    def test_compara_con_el_periodo_anterior(self):
-        pass
-
-    def test_valida_fechas_y_rango(self):
-        pass

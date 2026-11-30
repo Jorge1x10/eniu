@@ -19,6 +19,7 @@ const FREE_LIMITS = {
   analytics_summary: true,
   allow_splash: false,
   show_eniu_badge: true,
+  allow_orders: false,
 };
 
 export function usePlan() {

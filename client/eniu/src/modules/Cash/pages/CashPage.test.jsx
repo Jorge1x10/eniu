@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import CashPage from "./CashPage";
 
-const mocks = vi.hoisted(() => ({ cash: {}, print: vi.fn() }));
+const mocks = vi.hoisted(() => ({ cash: {}, print: vi.fn(), plan: { limits: { allow_orders: true } } }));
+vi.mock("../../auth/hooks/usePlan", () => ({ usePlan: () => mocks.plan }));
 vi.mock("../../Business/services/useBusiness", () => ({
   useBusiness: () => ({ selectedBusiness: { id: "negocio", name: "Café Luna", currency: "MXN" }, isLoadingBusinesses: false }),
 }));
@@ -51,6 +52,7 @@ function renderPage() {
 describe("CashPage", () => {
   beforeEach(() => {
     mocks.print.mockReset();
+    mocks.plan = { limits: { allow_orders: true } };
     mocks.cash = {
       current: vi.fn(async () => ({ ok: true, data: { session: SERVED, last_closed: null } })),
       sessions: vi.fn(async () => ({ ok: true, data: { sessions: [] } })),
@@ -106,5 +108,24 @@ describe("CashPage", () => {
     const result = await screen.findByRole("dialog", { name: "Corte de caja" });
     await userEvent.click(within(result).getByRole("button", { name: "Imprimir corte" }));
     expect(mocks.print).toHaveBeenCalledWith(expect.objectContaining({ businessName: "Café Luna", currency: "MXN" }));
+  });
+
+  describe("sin plan de pago", () => {
+    beforeEach(() => { mocks.plan = { limits: { allow_orders: false } }; });
+
+    it("no ofrece abrir la caja", async () => {
+      mocks.cash.current.mockResolvedValueOnce({ ok: true, data: { session: null, last_closed: null } });
+      renderPage();
+      expect(await screen.findByRole("heading", { name: "La caja viene con Esencial" })).toBeInTheDocument();
+      expect(screen.queryByLabelText("Fondo inicial")).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Incluido en Esencial" })).toBeInTheDocument();
+    });
+
+    it("con la caja abierta deja hacer el corte, pero no registrar movimientos", async () => {
+      renderPage();
+      expect(await screen.findByText(/Tu plan ya no incluye la caja/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Hacer corte" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Retiro" })).not.toBeInTheDocument();
+    });
   });
 });

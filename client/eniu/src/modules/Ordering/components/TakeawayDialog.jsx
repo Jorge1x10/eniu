@@ -3,6 +3,7 @@ import { Check, Copy, X } from "lucide-react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 
+import PlanBadge from "../../auth/components/PlanBadge";
 import AccessibleModal from "../../Catalogue/components/AccessibleModal";
 import { useCatalogueService } from "../../Catalogue/services/catalogueService";
 import { orderingErrorMessage, useOrderingService } from "../services/orderingService";
@@ -29,6 +30,8 @@ export default function TakeawayDialog({ businessId, ordering, onChange, onClose
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(null);
   const enabled = Boolean(ordering?.takeaway);
+  // Sin plan de pago no se encienden; apagar lo que estaba encendido, sí.
+  const locked = ordering?.reason === "plan";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -70,6 +73,7 @@ export default function TakeawayDialog({ businessId, ordering, onChange, onClose
             <p id={`${id}-description`} className="mt-1 text-sm text-eniu-muted">
               {t("Tus clientes piden desde el enlace del menú, sin QR de mesa, y pagan al recoger o al recibir, en efectivo o con terminal.")}
             </p>
+            {locked && <div className="mt-3"><PlanBadge /></div>}
           </div>
           <button type="button" onClick={onClose} disabled={busy} aria-label={t("Cerrar")} className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl hover:bg-eniu-surface-alt">
             <X size={18} aria-hidden="true" />
@@ -80,7 +84,7 @@ export default function TakeawayDialog({ businessId, ordering, onChange, onClose
           type="button"
           role="switch"
           aria-checked={enabled}
-          disabled={busy || ordering?.reason === "plan"}
+          disabled={busy || (locked && !enabled)}
           onClick={toggle}
           className="mt-5 flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border border-eniu-warm px-4 text-left disabled:cursor-not-allowed disabled:opacity-60"
         >
@@ -97,7 +101,7 @@ export default function TakeawayDialog({ businessId, ordering, onChange, onClose
         {error && <p role="alert" className="mt-3 rounded-xl bg-eniu-danger-soft px-4 py-3 text-sm font-semibold text-eniu-danger">{error}</p>}
 
         <h3 className="mt-6 text-xs font-extrabold uppercase tracking-[1.2px] text-eniu-gold">{t("A domicilio")}</h3>
-        <DeliverySettings businessId={businessId} onChange={onChange} />
+        <DeliverySettings businessId={businessId} locked={locked} onChange={onChange} />
 
         <h3 className="mt-6 text-xs font-extrabold uppercase tracking-[1.2px] text-eniu-gold">{t("Enlace para compartir")}</h3>
         {menus === null ? (

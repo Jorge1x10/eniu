@@ -54,7 +54,6 @@ igual que los pedidos.
 - [x] Los pagos guardan la mesa y sobreviven si se borra; quedan listos para
       ligarse a un pedido a domicilio en el punto 4.
 - [ ] Cobro y caja en la app (hoy cierra la cuenta sin cobrar).
-- [ ] Quién abrió, cobró y cortó (con personal y PIN).
 
 ## Siguiente
 
@@ -84,16 +83,16 @@ igual que los pedidos.
 - Notificaciones push (con el panel cerrado y en la app): backend con
   suscripciones y `expo-notifications` en la app.
 - Mesas y QR desde la app (hoy sólo en el panel web).
-- Pedidos de pago: decidir qué planes los incluyen y crear los productos en
-  RevenueCat y Stripe; definir `ORDERS_FREE_PLAN_UNTIL` en producción.
 - Datos que el rediseño dejó con `TODO(diseño)`: cambio de contraseña, filtro
   de agotados, sonido en la app.
 
 ## Decisiones abiertas
 
-- **Personal y roles:** hoy todos entran con la misma cuenta. Decidido por
-  ahora: la caja funciona sin PIN. Más adelante, un PIN por empleado (mesero,
-  cocina, cajero) para saber quién abrió, cobró o cortó.
+- ~~**Personal y roles**~~: decidido. La cuenta es abierta: todo el equipo
+  entra con la misma cuenta, sin roles ni PIN.
+- ~~**Plan gratuito**~~: decidido. Lo gratis es el menú. Pedidos (mesa, para
+  llevar y a domicilio), mesas y QR, comanda, caja y estadísticas de pedidos
+  son de pago (Esencial y Pro), sin prueba gratuita. Los planes no cambian.
 - ~~**Impresora**~~: decidido. Cualquier térmica de 80 o 58 mm instalada en el
   equipo (la más común en México es la Epson TM-T20; Star TSP143 y genéricas
   ESC/POS también sirven). Bluetooth de 58 mm, con la app.

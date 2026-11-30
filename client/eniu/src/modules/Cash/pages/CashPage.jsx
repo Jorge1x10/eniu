@@ -3,6 +3,8 @@ import { ArrowDownLeft, ArrowUpRight, Printer, RefreshCw, Wallet, X } from "luci
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 
+import PaidFeatureCard from "../../auth/components/PaidFeatureCard";
+import { usePlan } from "../../auth/hooks/usePlan";
 import AccessibleModal from "../../Catalogue/components/AccessibleModal";
 import { useBusiness } from "../../Business/services/useBusiness";
 import { useLiveOrdersContext } from "../../Ordering/context/LiveOrdersContext";
@@ -40,6 +42,9 @@ function CashBoard({ business }) {
   const currency = business.currency || "MXN";
   const money = (amount) => formatCurrency(Number(amount || 0), currency);
   const { current, openCash, addMovement, closeCash, sessions, session: loadSession } = useCashService(business.id);
+  // Sin un plan de pago no se abre la caja. Si la suscripción venció con la
+  // caja abierta, se puede cobrar lo pendiente y hacer el corte.
+  const locked = !usePlan().limits.allow_orders;
   // Cada cobro cambia la consulta en vivo de pedidos (la cuenta se cierra):
   // es la señal para volver a pedir el resumen de la caja.
   const { accounts } = useLiveOrdersContext();
@@ -114,18 +119,25 @@ function CashBoard({ business }) {
       )}
 
       {open ? (
-        <OpenShift report={open} currency={currency} money={money} onMovement={async (movement) => {
+        <OpenShift report={open} currency={currency} money={money} locked={locked} onMovement={async (movement) => {
           const response = await addMovement(movement);
           if (response.ok) setState((previous) => ({ ...previous, session: response.data.session }));
           return response;
         }} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          <OpenCashCard onOpen={async (amount) => {
-            const response = await openCash(amount);
-            if (response.ok || response.data?.code === "cash_already_open") await load();
-            return response;
-          }} />
+          {locked ? (
+            <PaidFeatureCard
+              title={t("La caja viene con Esencial")}
+              description={t("Abre la caja con fondo, cobra con varios métodos y propina, registra entradas y retiros y haz el corte del turno.")}
+            />
+          ) : (
+            <OpenCashCard onOpen={async (amount) => {
+              const response = await openCash(amount);
+              if (response.ok || response.data?.code === "cash_already_open") await load();
+              return response;
+            }} />
+          )}
           {state.lastClosed && (
             <article className="rounded-3xl border border-eniu-warm bg-eniu-surface p-5">
               <h2 className="text-lg font-black">{t("Último corte")}</h2>
@@ -175,10 +187,15 @@ function CashBoard({ business }) {
   );
 }
 
-function OpenShift({ report, currency, money, onMovement }) {
+function OpenShift({ report, currency, money, locked, onMovement }) {
   const { t } = useTranslation();
   return (
     <>
+      {locked && (
+        <p role="status" className="rounded-2xl bg-eniu-sand px-4 py-3 text-sm font-semibold">
+          {t("Tu plan ya no incluye la caja. Cobra lo pendiente y haz el corte; después no podrás abrirla de nuevo.")}
+        </p>
+      )}
       <dl className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]">
         <Kpi label={t("Vendido en el turno")} value={money(report.sales_total)} detail={report.accounts_paid === 1 ? t("1 cuenta cobrada") : t("{{count}} cuentas cobradas", { count: report.accounts_paid })} />
         <Kpi label={t("Propinas")} value={money(report.tips_total)} />
@@ -199,7 +216,7 @@ function OpenShift({ report, currency, money, onMovement }) {
           <h2 className="mb-3 text-lg font-black">{t("Por método de pago")}</h2>
           <MethodsTable report={report} currency={currency} />
         </article>
-        <Movements report={report} money={money} onMovement={onMovement} />
+        <Movements report={report} money={money} locked={locked} onMovement={onMovement} />
       </div>
 
       <article className="rounded-3xl border border-eniu-warm bg-eniu-surface p-5">
@@ -282,7 +299,7 @@ function OpenCashCard({ onOpen }) {
   );
 }
 
-function Movements({ report, money, onMovement }) {
+function Movements({ report, money, locked, onMovement }) {
   const { t } = useTranslation();
   const id = useId();
   const [kind, setKind] = useState(null);
@@ -326,14 +343,14 @@ function Movements({ report, money, onMovement }) {
     <article className="rounded-3xl border border-eniu-warm bg-eniu-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-black">{t("Entradas y retiros")}</h2>
-        <div className="flex gap-2">
+        {!locked && <div className="flex gap-2">
           <button type="button" onClick={() => start("in")} aria-pressed={kind === "in"} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-eniu-warm px-3 text-sm font-bold hover:bg-eniu-surface-alt aria-pressed:border-eniu-text">
             <ArrowDownLeft size={16} aria-hidden="true" /> {t("Entrada")}
           </button>
           <button type="button" onClick={() => start("out")} aria-pressed={kind === "out"} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-eniu-warm px-3 text-sm font-bold hover:bg-eniu-surface-alt aria-pressed:border-eniu-text">
             <ArrowUpRight size={16} aria-hidden="true" /> {t("Retiro")}
           </button>
-        </div>
+        </div>}
       </div>
 
       {kind && (

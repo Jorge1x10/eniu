@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BarChart3, CalendarDays, Clock3, MousePointerClick, RefreshCw, Star } from "lucide-react";
 import { useParams } from "react-router";
+import PaidFeatureCard from "../../auth/components/PaidFeatureCard";
 import PlanBadge from "../../auth/components/PlanBadge";
 import { usePlan } from "../../auth/hooks/usePlan";
 import { useBusiness } from "../../Business/services/useBusiness";
@@ -98,13 +99,16 @@ export default function AnalitycsPage() {
  */
 function AnalyticsSummary({ businessId, catalogueId, timezone, currency }) {
   const { t } = useTranslation();
+  const { limits } = usePlan();
   const getSummary = useAnalyticsSummaryService(businessId, catalogueId);
   const [data, setData] = useState(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(""); const mountedRef = useRef(true);
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
   const load = useCallback(async (signal) => { setLoading(true); setError(""); const response = await getSummary(timezone, { signal }); if (response.aborted || !mountedRef.current) return; if (!response.ok) { setError(response.data?.message || t("No pudimos cargar las analíticas. Intenta nuevamente.")); setLoading(false); return; } setData(response.data); setLoading(false); }, [getSummary, timezone, t]);
   useEffect(() => { const controller = new AbortController(); const task = window.setTimeout(() => load(controller.signal), 0); return () => { window.clearTimeout(task); controller.abort(); }; }, [load]);
   return <section className="mx-auto w-full max-w-7xl space-y-6 pb-8 text-[#111111]"><header><p className="text-sm font-semibold text-[#8A7420]">{t("Rendimiento del menú")}</p><h1 className="mt-1 text-3xl font-black">{t("Analíticas")}</h1></header>
-    <OrderStatsSection businessId={businessId} timezone={timezone} currency={currency} fullAccess={false} />
+    {limits.allow_orders
+      ? <OrderStatsSection businessId={businessId} timezone={timezone} currency={currency} fullAccess={false} />
+      : <PaidFeatureCard title={t("Las estadísticas de pedidos vienen con Esencial")} description={t("Lo más pedido, cuánto vendes y tu ticket promedio, con los pedidos que recibes desde el menú.")} />}
     <div className="border-t border-eniu-warm pt-6"><h2 className="text-2xl font-black tracking-[-0.5px]">{t("Visitas del menú")}</h2><p className="mt-1 text-sm text-[#666666]">{t("Las visitas de tu menú en los últimos 7 días.")}</p></div>
     {loading && <div aria-live="polite" aria-label={t("Cargando analíticas")} className="grid gap-4 sm:grid-cols-2"><div className="h-36 rounded-2xl bg-white motion-safe:animate-pulse" /><div className="h-36 rounded-2xl bg-white motion-safe:animate-pulse" /></div>}
     {!loading && error && <div className="rounded-2xl border border-red-200 bg-white p-8 text-center"><p role="alert" className="font-semibold text-red-700">{error}</p><button type="button" onClick={() => load()} className="mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#2A2A2A] px-4 font-semibold text-white"><RefreshCw size={17} /> {t("Reintentar")}</button></div>}

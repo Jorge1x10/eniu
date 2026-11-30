@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import TablesPage from "./TablesPage";
 
-const mocks = vi.hoisted(() => ({ service: {}, listCatalogues: vi.fn() }));
+const mocks = vi.hoisted(() => ({ service: {}, listCatalogues: vi.fn(), plan: { limits: { allow_orders: true } } }));
+vi.mock("../../auth/hooks/usePlan", () => ({ usePlan: () => mocks.plan }));
 
 vi.mock("../../Business/services/useBusiness", () => ({
   useBusiness: () => ({ selectedBusiness: { id: "business-1", name: "Café Luna" }, isLoadingBusinesses: false }),
@@ -31,6 +32,7 @@ function renderPage() {
 
 describe("TablesPage", () => {
   beforeEach(() => {
+    mocks.plan = { limits: { allow_orders: true } };
     mocks.listCatalogues.mockResolvedValue({ ok: true, data: { catalogues: [{ id: "c-1", name: "Carta" }] } });
     mocks.service = {
       listTables: vi.fn(async () => ({ ok: true, data: { tables: [table4] } })),
@@ -114,5 +116,24 @@ describe("TablesPage", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Eliminar Mesa 4 · Terraza" }));
     await userEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Eliminar mesa" }));
     expect(await within(screen.getByRole("alertdialog")).findByRole("alert")).toHaveTextContent("Cierra la cuenta de la mesa antes de borrarla");
+  });
+
+  describe("sin plan de pago", () => {
+    beforeEach(() => { mocks.plan = { limits: { allow_orders: false } }; });
+
+    it("explica que las mesas son de pago y no ofrece crearlas", async () => {
+      mocks.service.listTables.mockResolvedValue({ ok: true, data: { tables: [] } });
+      renderPage();
+      expect(await screen.findByRole("heading", { name: "Las mesas vienen con Esencial" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Agregar mesas" })).not.toBeInTheDocument();
+    });
+
+    it("con mesas de antes, se ven y se borran, pero no se editan", async () => {
+      renderPage();
+      expect(await screen.findByRole("heading", { name: "Mesa 4 · Terraza" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Eliminar Mesa 4 · Terraza" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Editar Mesa 4 · Terraza" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Agregar mesas" })).not.toBeInTheDocument();
+    });
   });
 });

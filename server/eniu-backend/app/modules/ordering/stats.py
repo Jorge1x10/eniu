@@ -20,7 +20,8 @@ from flask import current_app
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database.db import db
-from app.modules.billing.guards import _blocked, limits_for_owner
+from app.modules.billing.guards import _blocked, limits_for_owner, plan_key_for
+from app.modules.billing.plans import allows_orders
 from app.modules.catalogue.services import _business_access
 from app.modules.products.model import Product
 from app.shared.i18n import _
@@ -28,7 +29,8 @@ from app.shared.i18n import _
 from .model import ACCEPTED_STATUSES, Order, OrderItem, TableAccount
 
 MAX_RANGE_DAYS = 90
-# El plan gratuito ve los últimos 7 días, como el resumen de visitas.
+# Un plan con pedidos pero sin analíticas completas vería los últimos 7 días,
+# como el resumen de visitas. Hoy todos los planes con pedidos las tienen.
 SUMMARY_DAYS = 7
 TOP_PRODUCTS = 10
 
@@ -102,6 +104,8 @@ def order_stats(owner_id, business_id, args):
         business, error = _business_access(owner_id, business_id)
         if error:
             return error
+        if not allows_orders(plan_key_for(owner_id)):
+            return _blocked(_("Tu plan actual no incluye pedidos, mesas ni caja"))
         limits = limits_for_owner(owner_id)
         if limits["allow_analytics"]:
             scope = "full"

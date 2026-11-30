@@ -19,10 +19,8 @@ export type PlanLimits = {
   analytics_summary?: boolean;
   allow_splash: boolean;
   show_eniu_badge: boolean;
-  /** Pedidos desde la mesa (incluye la prueba gratuita). Falta en backends viejos. */
+  /** Pedidos, mesas y caja: sólo planes de pago. Falta en backends viejos. */
   allow_orders?: boolean;
-  /** Último día de la prueba gratuita de pedidos, si el plan los tiene por ella. */
-  orders_free_until?: string | null;
 };
 
 export type Plan = {

@@ -33,8 +33,10 @@ from app.modules.ordering.services import (
     _iso,
     _money,
     _touch,
+    _plan_allows_orders,
     _uuid,
     account_total,
+    plan_required,
 )
 from app.shared.i18n import _
 
@@ -279,6 +281,8 @@ def open_cash(owner_id, business_id, data):
         business, error = _business_access(owner_id, business_id)
         if error:
             return error
+        if not _plan_allows_orders(business):
+            return plan_required()
         opening_float = _amount((data or {}).get("opening_float", 0), "opening_float")
         if _open_session(business):
             raise CashError(_("La caja ya está abierta"), 409, code="cash_already_open")
@@ -299,6 +303,8 @@ def add_movement(owner_id, business_id, data):
         business, error = _business_access(owner_id, business_id)
         if error:
             return error
+        if not _plan_allows_orders(business):
+            return plan_required()
         data_ = data or {}
         kind = data_.get("kind")
         if kind not in MOVEMENT_KINDS:
