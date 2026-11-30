@@ -147,7 +147,7 @@ function TablesNow({ tables, accounts }: { tables: DiningTable[]; accounts: Tabl
   ];
   return (
     <View style={{ gap: 10 }}>
-      <SectionTitle title={t("Mesas ahora")} />
+      <SectionTitle title={t("Mesas ahora")} action={t("Ver mesas")} onAction={() => router.push('/(tabs)/(orders)/mesas')} />
       <View style={{ ...cardStyle(theme, 20), padding: 14, gap: 12 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {tables.filter((table) => table.is_active).map((table) => {

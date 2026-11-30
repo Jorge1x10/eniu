@@ -84,7 +84,9 @@ igual que los pedidos.
 
 - Notificaciones push (con el panel cerrado y en la app): backend con
   suscripciones y `expo-notifications` en la app.
-- Mesas y QR desde la app (hoy sólo en el panel web).
+- ~~Mesas y QR desde la app~~: hecho (crear una o en rango, ver el QR,
+  compartir su enlace, editar, cambiar QR, borrar). Imprimir todos en una
+  hoja sigue en el panel web.
 - Datos que el rediseño dejó con `TODO(diseño)`: cambio de contraseña, filtro
   de agotados, sonido en la app.
 
