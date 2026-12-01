@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { createContext, PropsWithChildren, use, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { forgetPurchases, identifyPurchases } from '@/features/billing/purchases';
+import { unregisterPushDevice } from '@/features/push/push';
 import { api, ApiError } from '@/lib/api';
 import { sessionStore } from '@/lib/session-store';
 import type { User } from '@/types/models';
@@ -86,6 +87,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [startSession]);
 
   const logout = useCallback(async () => {
+    // Con la sesión todavía viva: el backend sólo deja borrar tokens propios.
+    await unregisterPushDevice();
     await sessionStore.clear();
     setUser(null);
     // Antes de irse: si no, la compra quedaría atada a quien use el teléfono

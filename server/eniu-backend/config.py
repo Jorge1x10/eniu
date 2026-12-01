@@ -64,6 +64,14 @@ class Config:
     # contrario cualquiera podría inventarse la IP y saltarse los límites.
     TRUSTED_PROXY_COUNT = int(os.getenv("TRUSTED_PROXY_COUNT", "1"))
 
+    # Avisos de pedidos nuevos al teléfono (app/modules/push). Sólo salen si
+    # algún teléfono los activó. EXPO_ACCESS_TOKEN es opcional: hace falta
+    # sólo si en expo.dev se activó "Enhanced push security".
+    PUSH_NOTIFICATIONS_ENABLED = os.getenv("PUSH_NOTIFICATIONS_ENABLED", "true").lower() != "false"
+    EXPO_ACCESS_TOKEN = os.getenv("EXPO_ACCESS_TOKEN", "")
+    # Sólo para pruebas locales; vacío = el servicio de Expo.
+    EXPO_PUSH_URL = os.getenv("EXPO_PUSH_URL", "")
+
     # Versiones de la app móvil (ver app/modules/system/client_version.py y
     # docs/API_VERSIONING.md). Vacías no bloquean ni sugieren nada.
     #

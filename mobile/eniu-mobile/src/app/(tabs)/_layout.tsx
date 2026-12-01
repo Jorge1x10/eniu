@@ -7,6 +7,7 @@ import { BarsIcon, BookIcon, GearIcon, HomeIcon, ReceiptIcon } from '@/component
 import { useEniuTheme } from '@/constants/eniu-theme';
 import { useAuth } from '@/features/auth/auth-context';
 import { OrdersProvider, useOrders } from '@/features/orders/orders-context';
+import { PushBridge } from '@/features/push/push-bridge';
 
 const ICONS: Record<string, TabIconRenderer> = {
   '(home)': (color) => <HomeIcon color={color} />,
@@ -27,7 +28,7 @@ export default function TabsLayout() {
   if (!user) return <Redirect href="/(auth)/login" />;
   // Una sola consulta en vivo de pedidos para toda la app: la pestaña, su
   // globo de pendientes e Inicio leen de aquí.
-  return <OrdersProvider><EniuTabs /></OrdersProvider>;
+  return <OrdersProvider><PushBridge /><EniuTabs /></OrdersProvider>;
 }
 
 function EniuTabs() {

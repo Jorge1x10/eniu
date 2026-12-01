@@ -33,6 +33,7 @@ from app.modules.business.model import Business
 from app.modules.catalogue.model import Catalogue
 from app.modules.catalogue.services import _business_access
 from app.modules.products.model import Product
+from app.modules.push.services import notify_new_order
 from app.shared.i18n import _
 
 from .model import (
@@ -463,6 +464,7 @@ def place_order(qr_token, device_token, data):
         db.session.flush()
         _touch(table.business_id, account)
         db.session.commit()
+        notify_new_order(order)
         return {"order": order_payload(order)}, 201
     except IntegrityError:
         # Dos envíos idénticos a la vez: el segundo choca con la clave única.

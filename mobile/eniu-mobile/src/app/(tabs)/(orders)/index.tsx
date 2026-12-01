@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { CheckoutSheet } from '@/components/cash/checkout-sheet';
 import { MesaBadge } from '@/components/orders/mesa-badge';
 import { OrderTicket } from '@/components/orders/order-ticket';
+import { Button } from '@/components/ui/button';
 import { EniuSwitch } from '@/components/ui/eniu-switch';
 import { ChevronRightIcon } from '@/components/ui/icons';
 import { Feedback } from '@/components/ui/feedback';
@@ -14,6 +15,7 @@ import { cardStyle, useEniuTheme } from '@/constants/eniu-theme';
 import { useScreenTopPadding } from '@/constants/layout';
 import { useBusiness } from '@/features/business/business-context';
 import { useOrders } from '@/features/orders/orders-context';
+import { usePushToggle } from '@/features/push/use-push';
 import { currentLocale } from '@/i18n/formats';
 import { confirmAction } from '@/lib/confirm';
 import type { Order } from '@/types/models';
@@ -28,6 +30,7 @@ export default function OrdersScreen() {
   const topPadding = useScreenTopPadding();
   const { selectedBusiness } = useBusiness();
   const { available, loaded, offline, accounts, ordering, refresh, setOrdering, setStatus, cancelItem, closeAccount } = useOrders();
+  const push = usePushToggle();
   const [lane, setLane] = useState<Lane>('pending');
   const [error, setError] = useState('');
   // La cuenta que se cobra se busca en vivo (si llega otro pedido, el total
@@ -109,6 +112,17 @@ export default function OrdersScreen() {
           <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{t("Pedidos, mesas y caja vienen con Esencial")}</Text>
           <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20 }}>{t("Tus clientes siguen viendo el menú, pero no pueden pedir desde la mesa.")}</Text>
           <Pressable accessibilityRole="link" onPress={() => router.push('/paywall')} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
+        </View>
+      ) : null}
+      {/* Se ofrece una vez; después queda el interruptor en Ajustes. */}
+      {!planOff && push.supported && push.preference === null ? (
+        <View style={{ ...cardStyle(theme, 20), padding: 16, gap: 12 }}>
+          <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{t("Recibe un aviso con cada pedido")}</Text>
+          <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20 }}>{t("Te avisamos en el teléfono aunque la app esté cerrada o la pantalla bloqueada.")}</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button variant="secondary" onPress={push.dismiss} disabled={push.busy} style={{ flex: 1 }}>{t("Ahora no")}</Button>
+            <Button onPress={push.enable} loading={push.busy} style={{ flex: 1 }}>{t("Activar avisos")}</Button>
+          </View>
         </View>
       ) : null}
       {ordering && !ordering.enabled && ordering.reason === 'paused' ? (
