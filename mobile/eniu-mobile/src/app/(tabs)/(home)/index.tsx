@@ -97,8 +97,7 @@ function PendingCard({ accounts, onAccept }: { accounts: TableAccount[]; onAccep
     return (
       <View style={{ ...cardStyle(theme, 22), padding: 18, gap: 4 }}>
         <Text style={{ color: theme.text, fontSize: 17, fontWeight: '800' }}>{t("Todo al día.")}</Text>
-        {/* TODO(diseño): el diseño dice "Te avisamos con un sonido"; la app vibra. */}
-        <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20 }}>{t("Te avisamos cuando llegue otro pedido.")}</Text>
+        <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20 }}>{t("Te avisamos con un sonido cuando llegue otro pedido.")}</Text>
       </View>
     );
   }

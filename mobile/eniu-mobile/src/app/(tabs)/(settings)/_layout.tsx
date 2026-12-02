@@ -11,6 +11,7 @@ export default function SettingsLayout() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}>
       <Stack.Screen name="index" options={{ title: t("Ajustes") }} />
       <Stack.Screen name="profile" options={{ title: t("Perfil") }} />
+      <Stack.Screen name="password" options={{ title: t("Contraseña y sesiones") }} />
       <Stack.Screen name="business-profile" options={{ title: t("Mi negocio") }} />
       <Stack.Screen name="regional" options={{ title: t("Moneda y horario") }} />
       <Stack.Screen name="help" options={{ title: t("Ayuda y soporte") }} />

@@ -6,12 +6,13 @@ import { useTranslation } from 'react-i18next';
 
 import { EniuSwitch } from '@/components/ui/eniu-switch';
 import { GroupedList, ListRow } from '@/components/ui/grouped-list';
-import { BellIcon, ChevronRightIcon, ClockIcon, GlobeIcon, HelpIcon, MoonIcon, StoreIcon } from '@/components/ui/icons';
+import { BellIcon, ChevronRightIcon, ClockIcon, GlobeIcon, HelpIcon, LockIcon, MoonIcon, StoreIcon } from '@/components/ui/icons';
 import { useEniuTheme } from '@/constants/eniu-theme';
 import { useScreenTopPadding } from '@/constants/layout';
 import { useAuth } from '@/features/auth/auth-context';
 import { usePlan } from '@/features/auth/use-plan';
 import { useBusiness } from '@/features/business/business-context';
+import { getOrderSoundEnabled, setOrderSoundEnabled } from '@/features/orders/order-sound';
 import { usePushToggle } from '@/features/push/use-push';
 import { getMilestoneNotificationsEnabled, setMilestoneNotificationsEnabled } from '@/features/milestones/milestone-store';
 import { useLanguage } from '@/i18n/language-context';
@@ -39,6 +40,8 @@ export default function SettingsScreen() {
   const { limits } = usePlan();
   const push = usePushToggle();
   const [milestones, setMilestones] = useState(true);
+  const [orderSound, setOrderSound] = useState(true);
+  useEffect(() => { getOrderSoundEnabled().then(setOrderSound); }, []);
   useEffect(() => { getMilestoneNotificationsEnabled().then(setMilestones); }, []);
 
   async function toggleMilestones(value: boolean) { setMilestones(value); await setMilestoneNotificationsEnabled(value); }
@@ -76,8 +79,6 @@ export default function SettingsScreen() {
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text numberOfLines={1} style={{ color: onCard, fontSize: 18, fontWeight: '800' }}>{name}</Text>
-            {/* TODO(diseño): el diseño dice "Perfil, contraseña y cuenta", pero la
-                app no tiene cambio de contraseña; no se promete lo que no hay. */}
             <Text style={{ color: onCardMuted, fontSize: 13 }}>{t("Perfil y cuenta")}</Text>
           </View>
           <ChevronRightIcon color={onCardMuted} size={12} />
@@ -128,6 +129,14 @@ export default function SettingsScreen() {
           )}
         />
         <ListRow icon={<MoonIcon color={theme.onYellow} size={18} />} title={t("Apariencia")} value={t("Automática")} />
+        {limits.allow_orders ? (
+          <ListRow
+            icon={<BellIcon color={theme.onYellow} size={18} />}
+            title={t("Sonido de pedidos nuevos")}
+            subtitle={t("Con la app abierta, aunque el teléfono esté en silencio")}
+            trailing={<EniuSwitch value={orderSound} onValueChange={(value) => { setOrderSound(value); setOrderSoundEnabled(value); }} accessibilityLabel={t("Sonido de pedidos nuevos")} />}
+          />
+        ) : null}
         {push.supported && limits.allow_orders ? (
           <ListRow
             icon={<BellIcon color={theme.onYellow} size={18} />}
@@ -145,6 +154,7 @@ export default function SettingsScreen() {
       </GroupedList>
 
       <GroupedList>
+        <ListRow icon={<LockIcon color={theme.onYellow} size={16} />} title={t("Contraseña y sesiones")} onPress={() => router.push('/(tabs)/(settings)/password')} />
         <ListRow icon={<HelpIcon color={theme.onYellow} size={18} />} title={t("Ayuda y soporte")} onPress={() => router.push('/(tabs)/(settings)/help')} />
         <ListRow title={t("Cerrar sesión")} destructive onPress={confirmLogout} />
       </GroupedList>

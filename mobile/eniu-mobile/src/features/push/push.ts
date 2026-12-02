@@ -27,13 +27,14 @@ const ANDROID_CHANNEL = 'orders';
 export type PushPreference = 'on' | 'off' | null;
 export type EnableResult = 'enabled' | 'denied' | 'unsupported';
 
-// Con la app abierta el aviso también se muestra: quien está en Menús o en
-// Ajustes no ve el globo de Pedidos.
+// Con la app abierta el aviso también se muestra (quien está en Menús o en
+// Ajustes no ve el globo de Pedidos), pero en silencio: el sonido lo pone la
+// app al recibir el pedido (`order-sound`), y sonaría doble.
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
     shouldShowList: true,
-    shouldPlaySound: true,
+    shouldPlaySound: false,
     shouldSetBadge: false,
   }),
 });

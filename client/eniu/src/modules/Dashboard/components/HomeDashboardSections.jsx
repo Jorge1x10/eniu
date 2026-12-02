@@ -197,8 +197,8 @@ export function ShortcutsCard({ businessId, catalogueId }) {
   const shortcuts = [
     { key: "add", label: "Agregar producto", icon: PackagePlus, to: base && `${base}/products` },
     { key: "print", label: "Imprimir QR de mesas", icon: Printer, to: "/dashboard/mesas" },
-    // TODO(diseño): no hay filtro "sólo agotados"; abre los productos, donde
-    // cada uno tiene su interruptor de disponibilidad.
+    // Abre los productos: cada uno tiene "Marcar agotado" a un clic y arriba
+    // está el filtro de disponibilidad.
     { key: "soldout", label: "Marcar agotados", icon: Ban, to: base && `${base}/products` },
   ];
   return (

@@ -29,6 +29,7 @@ import { defaultPictureUrl } from '@/lib/product-image';
 import type { Category, Product, ProductPicture } from '@/types/models';
 
 const UNCATEGORIZED = 'uncategorized';
+const SOLD_OUT = 'sold-out';
 
 /**
  * Una fila por producto. Tocarla abre la edición; el punto de la derecha
@@ -149,7 +150,10 @@ export default function ProductsScreen() {
   const atProductLimit = !isWithin(products.length, limits.max_products_per_catalogue);
   const categories = categoriesQuery.data?.categories ?? [];
   const currency = new Intl.NumberFormat(currentLocale(), { style: 'currency', currency: selectedBusiness?.currency || 'MXN' });
-  const filtered = filter ? products.filter((product) => (product.category_id ?? UNCATEGORIZED) === filter) : products;
+  const filtered = filter === SOLD_OUT
+    ? products.filter((product) => !product.is_available)
+    : filter ? products.filter((product) => (product.category_id ?? UNCATEGORIZED) === filter) : products;
+  const soldOutCount = products.filter((product) => !product.is_available).length;
   const byCategory = new Map<string, Product[]>();
   for (const product of filtered) { const id = product.category_id ?? UNCATEGORIZED; byCategory.set(id, [...(byCategory.get(id) ?? []), product]); }
   const named = categories.filter((category) => byCategory.has(category.id)).map((category) => ({ id: category.id, name: category.name, items: byCategory.get(category.id)! }));
@@ -160,6 +164,8 @@ export default function ProductsScreen() {
     { id: null as string | null, label: t("Todos · {{count}}", { count: products.length }) },
     ...categories.map((category) => ({ id: category.id as string | null, label: `${category.name} · ${products.filter((product) => product.category_id === category.id).length}` })),
     ...(uncategorizedCount ? [{ id: UNCATEGORIZED as string | null, label: `${t("Sin categoría")} · ${uncategorizedCount}` }] : []),
+    // Lo agotado a la vista, para reponerlo de un toque.
+    ...(soldOutCount ? [{ id: SOLD_OUT as string | null, label: t("Agotados · {{count}}", { count: soldOutCount }) }] : []),
   ];
   const categoryOptions = [{ value: '', label: t("Sin categoría") }, ...categories.map((category) => ({ value: category.id, label: category.name }))];
 

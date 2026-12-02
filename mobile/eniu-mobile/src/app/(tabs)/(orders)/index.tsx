@@ -67,8 +67,7 @@ export default function OrdersScreen() {
     { key: 'ready', label: t("Listos") },
   ];
   const empty: Record<Lane, string> = {
-    // TODO(diseño): el diseño dice "Te avisamos con un sonido"; la app vibra (ver OrdersProvider).
-    pending: t("Nada por aceptar. Te avisamos cuando llegue un pedido."),
+    pending: t("Nada por aceptar. Te avisamos con un sonido cuando llegue un pedido."),
     kitchen: t("Nada en cocina ahora."),
     ready: t("Aún no hay pedidos listos."),
   };
