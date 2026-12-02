@@ -379,6 +379,7 @@ def _place_remote_order(public_slug, device_token, data, channel):
                 unit_price=product.price,
                 quantity=quantity,
                 notes=notes,
+                station=product.category.station if product.category else None,
             ))
         db.session.add_all([account, order])
         db.session.flush()

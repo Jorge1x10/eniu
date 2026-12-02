@@ -188,7 +188,7 @@ function OrdersBoard({ business }) {
     onAdvance: (status) => advance(order, status),
     onReject: () => setConfirming({ kind: "reject", account, order }),
     onRemoveItem: (item) => removeItem(order, item),
-    onPrint: () => printOrderTicket({ order, table: account.table, businessName: business.name, reprint: wasAutoPrinted(order.id), currency }),
+    onPrint: () => printOrderTicket({ order, table: account.table, businessName: business.name, reprint: wasAutoPrinted(order.id), currency, manual: true }),
   });
 
   return (
@@ -348,6 +348,7 @@ function OrdersBoard({ business }) {
       )}
       {printSettingsOpen && (
         <PrintSettingsDialog
+          businessId={business.id}
           businessName={business.name}
           onClose={() => setPrintSettingsOpen(false)}
           onChange={(settings) => setAutoPrint(settings.autoPrint)}

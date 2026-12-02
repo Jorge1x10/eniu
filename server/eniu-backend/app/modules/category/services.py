@@ -10,7 +10,8 @@ from app.modules.category.model import Category
 from app.shared.i18n import _
 
 
-EDITABLE_FIELDS = {"name", "description"}
+EDITABLE_FIELDS = {"name", "description", "station"}
+MAX_STATION_LENGTH = 30
 
 
 def _uuid(value):
@@ -53,6 +54,21 @@ def _description(data):
     if not isinstance(value, str):
         raise ValueError(_("La descripción no es válida"))
     return value.strip() or None, True
+
+
+def _station(data):
+    """Estación de preparación: texto corto o vacío (= cocina)."""
+    if "station" not in data:
+        return None, False
+    value = data.get("station")
+    if value is None:
+        return None, True
+    if not isinstance(value, str):
+        raise ValueError(_("La estación no es válida"))
+    value = " ".join(value.split())
+    if len(value) > MAX_STATION_LENGTH:
+        raise ValueError(_("La estación no puede superar {limit} caracteres", limit=MAX_STATION_LENGTH))
+    return value or None, True
 
 
 def _category_for_catalogue(catalogue_id, category_id):
@@ -99,6 +115,7 @@ def create_category(owner_id, business_id, catalogue_id, data):
 
         name, _ignored_error = _name(data, required=True)
         description, _ignored_error = _description(data)
+        station, _ignored_error = _station(data)
         if _duplicate_name(catalogue.id, name):
             return {"message": _("Ya existe una categoría con ese nombre")}, 409
 
@@ -111,6 +128,7 @@ def create_category(owner_id, business_id, catalogue_id, data):
             catalogue_id=catalogue.id,
             name=name,
             description=description,
+            station=station,
             is_visible=True,
             display_order=next_order,
         )
@@ -159,7 +177,8 @@ def update_category(owner_id, business_id, catalogue_id, category_id, data):
 
         name, has_name = _name(data)
         description, has_description = _description(data)
-        if not any((has_name, has_description)):
+        station, has_station = _station(data)
+        if not any((has_name, has_description, has_station)):
             return {"message": _("No se enviaron campos editables")}, 400
 
         if has_name:
@@ -168,6 +187,8 @@ def update_category(owner_id, business_id, catalogue_id, category_id, data):
             category.name = name
         if has_description:
             category.description = description
+        if has_station:
+            category.station = station
 
         db.session.commit()
         return {

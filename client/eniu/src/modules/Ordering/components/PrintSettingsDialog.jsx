@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Printer, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import AccessibleModal from "../../Catalogue/components/AccessibleModal";
 import { PAPER_WIDTHS, loadPrintSettings, savePrintSettings } from "../printing/printSettings";
 import { printOrderTicket } from "../printing/printTicket";
+import { KITCHEN, stationKey } from "../printing/stations";
+import { useOrderingService } from "../services/orderingService";
 
 /** Un pedido de ejemplo para la impresión de prueba. */
-function sampleOrder(t) {
+function sampleOrder(t, stations) {
   const now = new Date().toISOString();
   return {
     id: "prueba",
@@ -15,8 +17,8 @@ function sampleOrder(t) {
     created_at: now,
     received_at: now,
     items: [
-      { name: t("Café americano"), quantity: 2, notes: t("Uno sin azúcar"), is_cancelled: false },
-      { name: t("Pan dulce"), quantity: 1, notes: null, is_cancelled: false },
+      { name: t("Café americano"), quantity: 2, notes: t("Uno sin azúcar"), is_cancelled: false, station: stations[0] ?? null },
+      { name: t("Pan dulce"), quantity: 1, notes: null, is_cancelled: false, station: null },
     ],
   };
 }
@@ -26,9 +28,31 @@ function sampleOrder(t) {
  * qué papel. Se guarda en el navegador, no en el negocio, para que sólo el
  * equipo que tiene la impresora imprima.
  */
-export default function PrintSettingsDialog({ businessName, onClose, onChange }) {
+export default function PrintSettingsDialog({ businessId, businessName, onClose, onChange }) {
   const { t } = useTranslation();
   const [settings, setSettings] = useState(loadPrintSettings);
+  const { stations: listStations } = useOrderingService(businessId);
+  // Las estaciones de las categorías del negocio; la cocina siempre existe.
+  const [stations, setStations] = useState([]);
+
+  useEffect(() => {
+    if (!businessId) return undefined;
+    const controller = new AbortController();
+    listStations({ signal: controller.signal }).then((response) => {
+      if (!response.aborted && response.ok) setStations(response.data?.stations || []);
+    });
+    return () => controller.abort();
+  }, [businessId, listStations]);
+
+  const options = [{ key: KITCHEN, label: t("Cocina") }, ...stations.map((station) => ({ key: stationKey(station), label: station }))];
+  const onlySome = Array.isArray(settings.stations);
+  const chosen = new Set((settings.stations || []).map(stationKey));
+
+  function toggleStation(key) {
+    const next = new Set(chosen);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    update({ stations: [...next] });
+  }
 
   function update(change) {
     savePrintSettings(change);
@@ -78,9 +102,42 @@ export default function PrintSettingsDialog({ businessName, onClose, onChange })
           </div>
         </fieldset>
 
+        {stations.length > 0 && (
+          <fieldset className="mt-5">
+            <legend className="text-sm font-bold">{t("Qué comandas imprime este equipo")}</legend>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {[{ value: false, label: t("Todas") }, { value: true, label: t("Sólo algunas estaciones") }].map((option) => (
+                <label key={String(option.value)} className={`flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 px-2 text-center text-sm font-bold ${onlySome === option.value ? "border-eniu-text" : "border-eniu-warm"}`}>
+                  <input type="radio" name="station-mode" checked={onlySome === option.value} onChange={() => update({ stations: option.value ? [KITCHEN] : null })} className="sr-only" />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+            {onlySome ? (
+              <div className="mt-3 space-y-1">
+                {options.map((option) => (
+                  <label key={option.key} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2 hover:bg-eniu-surface-alt">
+                    <input type="checkbox" checked={chosen.has(option.key)} onChange={() => toggleStation(option.key)} className="h-5 w-5 cursor-pointer accent-eniu-text" />
+                    <span className="font-semibold">{option.label}</span>
+                  </label>
+                ))}
+                {chosen.size === 0 && <p role="status" className="px-2 text-xs font-semibold text-eniu-danger">{t("Elige al menos una estación o este equipo no imprimirá comandas.")}</p>}
+              </div>
+            ) : (
+              <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-2 hover:bg-eniu-surface-alt">
+                <input type="checkbox" checked={settings.split} onChange={() => update({ split: !settings.split })} className="h-5 w-5 cursor-pointer accent-eniu-text" />
+                <span>
+                  <span className="block font-semibold">{t("Una comanda por estación")}</span>
+                  <span className="block text-xs text-eniu-muted">{t("Sale una para cocina y otra para cada estación, para repartirlas.")}</span>
+                </span>
+              </label>
+            )}
+          </fieldset>
+        )}
+
         <button
           type="button"
-          onClick={() => printOrderTicket({ order: sampleOrder(t), table: { number: 1, name: null }, businessName })}
+          onClick={() => printOrderTicket({ order: sampleOrder(t, stations), table: { number: 1, name: null }, businessName, manual: true })}
           className="mt-5 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-eniu-hero font-extrabold text-eniu-cream hover:bg-eniu-hero-hover"
         >
           <Printer size={18} aria-hidden="true" /> {t("Imprimir una prueba")}

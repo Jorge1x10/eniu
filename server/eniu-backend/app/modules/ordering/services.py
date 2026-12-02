@@ -31,6 +31,7 @@ from app.modules.billing.guards import plan_key_for
 from app.modules.billing.plans import allows_orders
 from app.modules.business.model import Business
 from app.modules.catalogue.model import Catalogue
+from app.modules.category.model import Category
 from app.modules.catalogue.services import _business_access
 from app.modules.products.model import Product
 from app.modules.push.services import notify_new_order
@@ -177,6 +178,7 @@ def _item_payload(item, with_id):
     }
     if with_id:
         payload["id"] = str(item.id)
+        payload["station"] = item.station
     return payload
 
 
@@ -459,6 +461,7 @@ def place_order(qr_token, device_token, data):
                 unit_price=product.price,
                 quantity=quantity,
                 notes=notes,
+                station=product.category.station if product.category else None,
             ))
         db.session.add(order)
         db.session.flush()
@@ -599,6 +602,32 @@ def _owned_table(business, table_id):
     if not table_uuid:
         return None
     return DiningTable.query.filter_by(id=table_uuid, business_id=business.id).first()
+
+
+def list_stations(owner_id, business_id):
+    """Las estaciones que usan las categorías del negocio, sin repetir.
+
+    Es lo que cada equipo del panel ofrece para elegir qué comandas imprime.
+    Una categoría sin estación es la cocina; esa no viene en la lista.
+    """
+    try:
+        business, error = _business_access(owner_id, business_id)
+        if error:
+            return error
+        rows = (
+            db.session.query(Category.station)
+            .join(Catalogue, Catalogue.id == Category.catalogue_id)
+            .filter(Catalogue.business_id == business.id, Category.station.isnot(None))
+            .distinct()
+            .all()
+        )
+        seen = {}
+        for (station,) in rows:
+            seen.setdefault(station.casefold(), station)
+        return {"stations": sorted(seen.values(), key=str.casefold)}, 200
+    except SQLAlchemyError as error:
+        current_app.logger.exception(error)
+        return {"message": _("No fue posible cargar las estaciones")}, 500
 
 
 def list_tables(owner_id, business_id):

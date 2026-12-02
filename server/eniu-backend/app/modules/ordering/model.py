@@ -200,6 +200,9 @@ class OrderItem(BaseModel):
     unit_price = db.Column(db.Numeric(10, 2), nullable=False)
     quantity = db.Column(db.Integer, nullable=False)
     notes = db.Column(db.String(200), nullable=True)
+    # Copia de la estación de la categoría al pedir: si después se cambia la
+    # categoría, las comandas en curso no cambian de impresora.
+    station = db.Column(db.String(30), nullable=True)
     is_cancelled = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     cancelled_at = db.Column(db.DateTime(timezone=True), nullable=True)
 

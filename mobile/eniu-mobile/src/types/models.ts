@@ -76,7 +76,8 @@ export type Catalogue = {
   updated_at?: string;
 };
 
-export type Category = { id: string; name: string; description?: string | null };
+/** `station`: dónde se prepara ("Barra"); vacía es la cocina. Decide en qué comanda sale. */
+export type Category = { id: string; name: string; description?: string | null; station?: string | null };
 
 /** Foto de producto tal como la devuelve la API: `url` puede venir relativa. */
 export type ProductPicture = { id: string; url: string; is_default: boolean };

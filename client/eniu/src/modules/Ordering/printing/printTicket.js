@@ -67,8 +67,24 @@ export function printHtml(html) {
   return queue;
 }
 
-/** Imprime la comanda de un pedido con el papel elegido en este dispositivo. */
-export async function printOrderTicket({ order, table, businessName, reprint = false, currency = "MXN" }) {
-  const [{ buildTicketHtml }, { loadPrintSettings }] = await Promise.all([import("./ticket"), import("./printSettings")]);
-  return printHtml(buildTicketHtml({ order, table, businessName, paper: loadPrintSettings().paper, reprint, currency }));
+/**
+ * Imprime la comanda de un pedido con los ajustes de este dispositivo: el
+ * papel y qué estaciones imprime. Puede salir más de una (una por estación) o
+ * ninguna, si el pedido no trae nada de las estaciones de este equipo.
+ *
+ * `manual`: el botón "Imprimir" de la tarjeta. Si con el filtro no quedara
+ * nada, imprime el pedido completo: quien lo pide a mano lo quiere ver.
+ */
+export async function printOrderTicket({ order, table, businessName, reprint = false, currency = "MXN", manual = false }) {
+  const [{ buildTicketHtml }, { loadPrintSettings }, { ticketsForDevice }] = await Promise.all([
+    import("./ticket"), import("./printSettings"), import("./stations"),
+  ]);
+  const settings = loadPrintSettings();
+  let tickets = ticketsForDevice(order, settings);
+  if (!tickets.length && manual) tickets = ticketsForDevice(order);
+  return Promise.all(tickets.map((ticket) => printHtml(buildTicketHtml({
+    order: { ...order, items: ticket.items },
+    station: ticket.all ? null : (ticket.station ?? ""),
+    table, businessName, paper: settings.paper, reprint, currency,
+  }))));
 }
