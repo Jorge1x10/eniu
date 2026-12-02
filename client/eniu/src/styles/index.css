@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Pantallas bajas (laptops de 1366×768, el programa de escritorio con la barra
+   de tareas): `short:` compacta lo que de otro modo pediría scroll. */
+@custom-variant short (@media (max-height: 860px));
+
 /* Tokens del rediseño (sección 2 del documento de diseño). Generan clases como
    `bg-eniu-bg` o `border-eniu-warm`. Los de superficie y texto cambian con el
    tema (ver `html[data-theme="dark"]` más abajo); los de la comanda, el

@@ -108,8 +108,10 @@ export default function DashboardNav({ isOpen = false, onClose = () => {} }) {
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between px-5 pb-4 pt-6">
-          <img src={darkLogo} alt="ENIU" className="h-9 w-auto" />
+        {/* Compacta para que toda la navegación quepa sin scroll en una
+            pantalla de 768 px de alto (ver `short:` en index.css). */}
+        <div className="flex items-center justify-between px-5 pb-3 pt-4 short:pb-2 short:pt-3">
+          <img src={darkLogo} alt="ENIU" className="h-8 w-auto short:h-7" />
           <button
             type="button"
             onClick={onClose}
@@ -120,17 +122,17 @@ export default function DashboardNav({ isOpen = false, onClose = () => {} }) {
           </button>
         </div>
 
-        <div className="mx-4 mb-4 h-15 rounded-2xl bg-eniu-ink-soft">
+        <div className="mx-4 mb-3 h-15 rounded-2xl bg-eniu-ink-soft short:mb-2 short:h-13">
           <BusinessSelector onCreateBusiness={() => setIsCreateModalOpen(true)} />
         </div>
 
-        <nav aria-label={t("Navegación del panel")} className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+        <nav aria-label={t("Navegación del panel")} className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
           {NAV_GROUPS.map((group) => (
-            <div key={group.key} className={group.title ? "mt-5" : ""}>
+            <div key={group.key} className={group.title ? "mt-4 short:mt-2.5" : ""}>
               {group.title && (
-                <p className="mb-1.5 px-3 text-[11px] font-extrabold uppercase tracking-[1.2px] text-eniu-hero-muted">{t(group.title)}</p>
+                <p className="mb-1 px-3 text-[11px] font-extrabold uppercase tracking-[1.2px] text-eniu-hero-muted short:mb-0.5 short:text-[10px]">{t(group.title)}</p>
               )}
-              <ul className="space-y-0.5">
+              <ul className="space-y-0.5 short:space-y-0">
                 {group.items.map(({ key, label, path, icon: Icon }) => {
                   const section = CATALOGUE_SECTIONS[key];
                   const badge = key === "orders" && pendingCount > 0 ? pendingCount : null;
@@ -145,14 +147,14 @@ export default function DashboardNav({ isOpen = false, onClose = () => {} }) {
                           const active = section
                             ? section.activeOn.some((name) => location.pathname.endsWith(`/${name}`))
                             : isActive;
-                          return `flex min-h-11 items-center gap-3 rounded-full px-3 text-[15px] font-semibold transition-colors ${
+                          return `flex min-h-10 items-center gap-3 rounded-full px-3 text-[15px] font-semibold transition-colors short:min-h-8 short:text-sm ${
                             active
                               ? "bg-eniu-yellow text-eniu-ink"
                               : "text-eniu-cream hover:bg-eniu-ink-soft"
                           }`;
                         }}
                       >
-                        <Icon size={19} aria-hidden="true" />
+                        <Icon size={18} aria-hidden="true" className="shrink-0" />
                         <span className="min-w-0 flex-1 truncate">{t(label)}</span>
                         {badge && (
                           <span aria-hidden="true" className="min-w-6 rounded-full bg-eniu-yellow px-2 py-0.5 text-center text-xs font-black tabular-nums text-eniu-ink ring-2 ring-eniu-ink">
@@ -168,16 +170,16 @@ export default function DashboardNav({ isOpen = false, onClose = () => {} }) {
           ))}
         </nav>
 
-        <div className="m-3 flex items-center gap-3 rounded-2xl bg-eniu-ink-soft p-3">
+        <div className="m-3 flex items-center gap-3 rounded-2xl bg-eniu-ink-soft p-2.5 short:m-2 short:p-2">
           {user.profile_picture ? (
             <img
               src={user.profile_picture}
               alt={t("Foto de {{name}}", { name: displayUser })}
               referrerPolicy="no-referrer"
-              className="h-10 w-10 shrink-0 rounded-full object-cover"
+              className="h-9 w-9 shrink-0 rounded-full object-cover short:h-8 short:w-8"
             />
           ) : (
-            <div aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-eniu-yellow font-black text-eniu-ink">
+            <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-eniu-yellow font-black text-eniu-ink short:h-8 short:w-8">
               {initial}
             </div>
           )}
