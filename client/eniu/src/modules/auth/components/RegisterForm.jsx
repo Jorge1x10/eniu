@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { GoogleLogin } from "@react-oauth/google";
+import { isDesktop } from "../../../desktop/desktop";
 import { useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { PRIVACY_URL, TERMS_URL } from "../../../constants/legal";
@@ -172,6 +173,9 @@ export default function RegisterForm() {
            {t("Continuar")}
           </button>
 
+          {/* En el programa de escritorio Google no reconoce el origen: sólo correo. */}
+          {!isDesktop() && (
+          <>
           <div className="flex items-center gap-3">
             <div className="h-px flex-1 bg-[#D9D9D9]" />
             <span className="text-sm text-gray-500">{t("o continúa con")}</span>
@@ -187,6 +191,8 @@ export default function RegisterForm() {
               <p className="text-center text-sm text-gray-600">{t("Acepta los términos para continuar con Google.")}</p>
             )}
           </div>
+          </>
+          )}
 
           <p className="text-center text-sm text-gray-600">
            {t("¿Ya tienes una cuenta?")}{" "}

@@ -79,3 +79,41 @@ export function buildTicketHtml({ order, table, businessName, paper = "80", repr
   <p class="foot">${escapeHtml(t("Aceptado {{time}}", { time: time(order.received_at || new Date().toISOString()) }))}</p>
 </body></html>`;
 }
+
+/**
+ * La misma comanda en bloques ESC/POS, para la impresión directa del programa
+ * de escritorio (`escpos.js`): mismo contenido y orden que `buildTicketHtml`,
+ * sin precios, con la mesa en letra doble.
+ */
+export function buildTicketBlocks({ order, table, businessName, reprint = false, currency = "MXN", station = null }) {
+  const t = i18n.t.bind(i18n);
+  const items = (order.items || []).filter((item) => !item.is_cancelled);
+  const units = items.reduce((sum, item) => sum + item.quantity, 0);
+  const place = table.delivery ? t("A DOMICILIO") : table.takeaway ? t("PARA LLEVAR") : t("MESA {{number}}", { number: table.number });
+  const blocks = [];
+  if (reprint) blocks.push({ kind: "text", text: `*** ${t("REIMPRESIÓN")} ***`, align: "center", bold: true });
+  blocks.push({ kind: "text", text: businessName, align: "center", bold: true });
+  blocks.push({ kind: "text", text: t("COMANDA"), align: "center" });
+  if (station !== null) blocks.push({ kind: "text", text: (station || t("Cocina")).toLocaleUpperCase(), align: "center", bold: true, inverse: true });
+  blocks.push({ kind: "feed", lines: 1 });
+  blocks.push({ kind: "text", text: place, align: "center", bold: true, size: "double" });
+  if (!table.takeaway && table.name) blocks.push({ kind: "text", text: table.name, align: "center", bold: true });
+  if (table.takeaway && table.phone) blocks.push({ kind: "text", text: t("Tel. {{phone}}", { phone: table.phone }), align: "center", bold: true });
+  if (table.delivery) {
+    blocks.push({ kind: "rule" });
+    blocks.push({ kind: "text", text: table.delivery.address, bold: true });
+    blocks.push({ kind: "text", text: t("Col. {{zone}}", { zone: table.delivery.zone }), bold: true });
+    if (table.delivery.references) blocks.push({ kind: "text", text: table.delivery.references });
+    blocks.push({ kind: "text", text: formatPayWith(table.delivery, currency) });
+  }
+  blocks.push({ kind: "text", text: `${order.diner_name} · ${time(order.created_at)}`, align: "center", bold: true });
+  blocks.push({ kind: "rule" });
+  for (const item of items) {
+    blocks.push({ kind: "text", text: `${item.quantity}x ${item.name}`, bold: true, size: "tall" });
+    if (item.notes) blocks.push({ kind: "text", text: `  > ${item.notes.toLocaleUpperCase()}`, bold: true });
+  }
+  blocks.push({ kind: "rule" });
+  blocks.push({ kind: "text", text: units === 1 ? t("1 producto") : t("{{count}} productos", { count: units }) });
+  blocks.push({ kind: "text", text: t("Aceptado {{time}}", { time: time(order.received_at || new Date().toISOString()) }) });
+  return blocks;
+}

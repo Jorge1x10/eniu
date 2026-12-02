@@ -13,6 +13,13 @@ from .routes import register_routes
 
 migrate = Migrate()
 
+# El programa de escritorio (Tauri, `desktop/eniu-desktop`) sirve el panel
+# desde orígenes fijos: `http://tauri.localhost` en Windows y
+# `tauri://localhost` en macOS y Linux. Se permiten siempre, sin tocar el
+# entorno. La sesión viaja en el encabezado Authorization, no en cookies, así
+# que esto no expone la sesión de nadie.
+DESKTOP_ORIGINS = ["http://tauri.localhost", "tauri://localhost"]
+
 def create_app(test_config=None):
     
     app = Flask(__name__)
@@ -45,7 +52,7 @@ def create_app(test_config=None):
         app,
         resources={
             r"/api/*": {
-                "origins": app.config["CORS_ORIGINS"]
+                "origins": list(app.config["CORS_ORIGINS"]) + DESKTOP_ORIGINS
             }
         },
         allow_headers=[

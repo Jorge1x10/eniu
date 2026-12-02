@@ -9,8 +9,10 @@
 const KEY = "eniu.print.settings";
 export const PAPER_WIDTHS = ["80", "58"];
 // `stations`: `null` = todas; si no, las que imprime este equipo ("" es la
-// cocina). `split`: con todas, una comanda por estación.
-const DEFAULTS = { autoPrint: false, paper: "80", stations: null, split: false };
+// cocina). `split`: con todas, una comanda por estación. `directPrinter`: en
+// el programa de escritorio, la impresora del equipo a la que se manda directo,
+// sin diálogo (`null`: el diálogo de impresión, como en el navegador).
+const DEFAULTS = { autoPrint: false, paper: "80", stations: null, split: false, directPrinter: null };
 
 export function loadPrintSettings() {
   try {
@@ -20,6 +22,7 @@ export function loadPrintSettings() {
       paper: PAPER_WIDTHS.includes(saved.paper) ? saved.paper : DEFAULTS.paper,
       stations: Array.isArray(saved.stations) ? saved.stations.filter((value) => typeof value === "string") : null,
       split: saved.split === true,
+      directPrinter: typeof saved.directPrinter === "string" && saved.directPrinter.trim() ? saved.directPrinter : null,
     };
   } catch {
     return { ...DEFAULTS };

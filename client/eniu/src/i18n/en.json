@@ -1130,5 +1130,14 @@
   "Sólo algunas estaciones": "Only some stations",
   "Elige al menos una estación o este equipo no imprimirá comandas.": "Pick at least one station or this device won’t print tickets.",
   "Una comanda por estación": "One ticket per station",
-  "Sale una para cocina y otra para cada estación, para repartirlas.": "Prints one for the kitchen and one for each station, ready to hand out."
+  "Sale una para cocina y otra para cada estación, para repartirlas.": "Prints one for the kitchen and one for each station, ready to hand out.",
+  "No se pudo imprimir directo en {{printer}}: revisa que esté prendida y con papel. Salió con el diálogo de impresión.": "Couldn't print directly on {{printer}}: check that it's on and has paper. It went through the print dialog instead.",
+  "Impresora de este equipo": "This computer's printer",
+  "Preguntar con el diálogo de impresión": "Ask with the print dialog",
+  "{{name}} (predeterminada)": "{{name}} (default)",
+  "{{name}} (no encontrada)": "{{name}} (not found)",
+  "Buscando impresoras…": "Looking for printers…",
+  "Con una impresora elegida, la comanda sale directo, sin preguntar.": "With a printer selected, tickets print directly without asking.",
+  "No hay impresoras instaladas en este equipo.": "There are no printers installed on this computer.",
+  "Funciona con cualquier impresora de tickets instalada en Windows (USB, red o Bluetooth).": "Works with any receipt printer installed in Windows (USB, network or Bluetooth)."
 }

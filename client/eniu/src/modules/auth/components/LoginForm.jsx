@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { GoogleLogin } from "@react-oauth/google";
+import { isDesktop } from "../../../desktop/desktop";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { useApi } from "../services/useApi";
@@ -191,6 +192,9 @@ export default function LoginForm() {
         {isLoginLoading ? t("Iniciando sesión...") : t("Iniciar sesión")}
       </button>
 
+      {/* En el programa de escritorio Google no reconoce el origen: sólo correo. */}
+      {!isDesktop() && (
+      <>
       <div className="flex items-center gap-3">
         <div className="h-px flex-1 bg-[#D9D9D9]" />
 
@@ -214,6 +218,8 @@ export default function LoginForm() {
           />
         )}
       </div>
+      </>
+      )}
 
       <p className="text-center text-sm text-gray-600">
        {t("¿Todavía no tienes una cuenta?")}{" "}

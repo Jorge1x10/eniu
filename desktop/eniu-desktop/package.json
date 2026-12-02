@@ -1,0 +1,15 @@
+{
+  "name": "eniu-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Eniu para escritorio (Tauri): el panel web con impresión directa en la térmica.",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "icons": "tauri icon ../../mobile/eniu-mobile/assets/brand/app-icon-light.png"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0"
+  }
+}
