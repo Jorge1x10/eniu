@@ -31,7 +31,11 @@ export function EniuSwitch({ value, onValueChange, accessibilityLabel, disabled 
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={accessibilityLabel}
+      // `aria-*` además de `accessibilityState`: en la web solo el primero llega
+      // al lector de pantalla como encendido o apagado.
       accessibilityState={{ checked: value, disabled }}
+      aria-checked={value}
+      aria-disabled={disabled}
       disabled={disabled}
       onPress={() => { Haptics.selectionAsync(); onValueChange(!value); }}
       style={({ pressed }) => ({ width: 52, height: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.5 : pressed ? 0.8 : 1 })}

@@ -18,9 +18,17 @@ import { useOrders } from '@/features/orders/orders-context';
 import { usePushToggle } from '@/features/push/use-push';
 import { currentLocale } from '@/i18n/formats';
 import { confirmAction } from '@/lib/confirm';
-import type { Order } from '@/types/models';
+import type { Order, TableAccount } from '@/types/models';
 
 type Lane = 'pending' | 'kitchen' | 'ready';
+type Channel = 'all' | 'table' | 'takeaway' | 'delivery';
+
+/** El canal de una cuenta (las de backends viejos no lo traen: se deduce del lugar). */
+function channelOf(account: TableAccount): Exclude<Channel, 'all'> {
+  if (account.channel) return account.channel;
+  if (account.table.delivery) return 'delivery';
+  return account.table.takeaway ? 'takeaway' : 'table';
+}
 
 const LANE_OF: Record<Order['status'], Lane | null> = { pending: 'pending', received: 'kitchen', preparing: 'kitchen', ready: 'ready', on_the_way: 'ready', cancelled: null };
 
@@ -32,6 +40,7 @@ export default function OrdersScreen() {
   const { available, loaded, offline, accounts, ordering, refresh, setOrdering, setStatus, cancelItem, closeAccount } = useOrders();
   const push = usePushToggle();
   const [lane, setLane] = useState<Lane>('pending');
+  const [channel, setChannel] = useState<Channel>('all');
   const [error, setError] = useState('');
   // La cuenta que se cobra se busca en vivo (si llega otro pedido, el total
   // cambia); el id guardado mantiene la hoja abierta en la pantalla del cambio.
@@ -40,7 +49,20 @@ export default function OrdersScreen() {
   const [chargingSnapshot, setChargingSnapshot] = useState<typeof accounts[number] | null>(null);
   const currency = new Intl.NumberFormat(currentLocale(), { style: 'currency', currency: selectedBusiness?.currency || 'MXN' });
 
-  const entries = accounts.flatMap((account) => account.orders.map((order) => ({ order, account })));
+  // Filtro por tipo de pedido, como en el panel: sólo aparece si hay algo más
+  // que mesas. Cada opción dice cuántas cuentas tiene y si alguna espera.
+  const channelOptions = (['all', 'table', 'takeaway', 'delivery'] as const).map((key) => {
+    const list = key === 'all' ? accounts : accounts.filter((account) => channelOf(account) === key);
+    return { key, count: list.length, pending: list.some((account) => account.pending_orders > 0) };
+  }).filter((option) => option.key === 'all' || option.key === 'table'
+    || (option.key === 'takeaway' && (ordering?.takeaway || option.count > 0))
+    || (option.key === 'delivery' && (ordering?.delivery || option.count > 0)));
+  const showChannels = channelOptions.length > 2;
+  const activeChannel = showChannels && channelOptions.some((option) => option.key === channel) ? channel : 'all';
+  const shown = activeChannel === 'all' ? accounts : accounts.filter((account) => channelOf(account) === activeChannel);
+  const channelLabel: Record<Channel, string> = { all: t("Todos"), table: t("Mesas"), takeaway: t("Para llevar"), delivery: t("A domicilio") };
+
+  const entries = shown.flatMap((account) => account.orders.map((order) => ({ order, account })));
   const byLane = (target: Lane) => entries.filter(({ order }) => LANE_OF[order.status] === target);
   const counts = { pending: byLane('pending').length, kitchen: byLane('kitchen').length, ready: byLane('ready').length };
   // Por aceptar, lo más viejo primero; en las demás, lo más reciente arriba.
@@ -91,6 +113,7 @@ export default function OrdersScreen() {
           {([
             { href: '/(tabs)/(orders)/caja', title: t("Caja"), detail: t("Abrir, entradas y retiros, corte") },
             { href: '/(tabs)/(orders)/mesas', title: t("Mesas y QR"), detail: t("Crear mesas y compartir su QR") },
+            { href: '/(tabs)/(orders)/para-llevar', title: t("Para llevar y a domicilio"), detail: ordering?.takeaway || ordering?.delivery ? t("Activados") : t("Desactivados") },
           ] as const).map((entry, index) => (
             <Pressable
               key={entry.href}
@@ -131,6 +154,30 @@ export default function OrdersScreen() {
       ) : null}
       {offline ? <Feedback message={t("Sin conexión con el servidor. Reintentando…")} /> : null}
       <Feedback message={error} />
+
+      {!planOff && showChannels ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t("Filtrar por tipo de pedido")} contentContainerStyle={{ gap: 8 }} style={{ marginHorizontal: -20 }}>
+          <View style={{ width: 12 }} />
+          {channelOptions.map((option) => {
+            const on = option.key === activeChannel;
+            return (
+              <Pressable
+                key={option.key}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={`${channelLabel[option.key]}, ${option.count}${option.pending && option.key !== 'all' ? `, ${t("con pedidos por aceptar")}` : ''}`}
+                onPress={() => setChannel(option.key)}
+                style={({ pressed }) => ({ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: 99, backgroundColor: on ? theme.text : theme.surface, borderWidth: on ? 0 : 1, borderColor: theme.border, opacity: pressed ? 0.75 : 1 })}
+              >
+                <Text style={{ color: on ? theme.background : theme.text, fontSize: 14, fontWeight: on ? '800' : '600' }}>{channelLabel[option.key]}</Text>
+                <Text style={{ color: on ? theme.background : theme.muted, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{option.count}</Text>
+                {option.pending && option.key !== 'all' ? <View style={{ width: 8, height: 8, borderRadius: 99, backgroundColor: theme.yellow }} /> : null}
+              </Pressable>
+            );
+          })}
+          <View style={{ width: 12 }} />
+        </ScrollView>
+      ) : null}
 
       {!planOff ? (
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 8 }}>
@@ -181,11 +228,11 @@ export default function OrdersScreen() {
 
       {/* Fuera del diseño: sin esto, desde el teléfono no había forma de cerrar
           una cuenta y la siguiente mesa se sumaría a la anterior. */}
-      {!planOff && lane === 'ready' && accounts.length ? (
+      {!planOff && lane === 'ready' && shown.length ? (
         <View style={{ gap: 8, marginTop: 8 }}>
           <Text accessibilityRole="header" style={{ color: theme.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase', paddingHorizontal: 4 }}>{t("Cuentas abiertas")}</Text>
           <View style={{ ...cardStyle(theme, 20), overflow: 'hidden' }}>
-            {accounts.map((account, index) => (
+            {shown.map((account, index) => (
               <View key={account.id} style={{ minHeight: 68, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: index ? 1 : 0, borderTopColor: theme.border }}>
                 <MesaBadge number={account.table.number} takeaway={account.table.takeaway} delivery={Boolean(account.table.delivery)} />
                 <View style={{ flex: 1, gap: 2 }}>

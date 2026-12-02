@@ -5,6 +5,7 @@ import { ScrollView, Share, Text, useColorScheme, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { BusinessSwitcher } from '@/components/business-switcher';
+import { OrderStatsCard } from '@/components/orders/order-stats-card';
 import { Button } from '@/components/ui/button';
 import { LockIcon, ShareIcon } from '@/components/ui/icons';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/screen-state';
@@ -123,6 +124,10 @@ export default function AnalyticsScreen() {
         ]}
       />
 
+      <SectionLabel>{t("Ventas por pedidos")}</SectionLabel>
+      <OrderStatsCard business={selectedBusiness} days={Number(range)} />
+
+      <SectionLabel>{t("Visitas del menú")}</SectionLabel>
       <View style={kpiDark ? { borderRadius: 24, borderCurve: 'continuous', backgroundColor: theme.authHero, padding: 20, gap: 14 } : { ...cardStyle(theme, 24), padding: 20, gap: 14 }}>
         <View style={{ gap: 2 }}>
           <Text style={{ color: kpiMuted, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' }}>{range === '7' ? t("Vistas · 7 días") : t("Vistas · 30 días")}</Text>
