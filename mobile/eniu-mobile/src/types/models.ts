@@ -221,6 +221,8 @@ export type OrderItem = {
   line_total: string;
   notes: string | null;
   is_cancelled: boolean;
+  /** Dónde se prepara (de su categoría al pedir); vacía o nula es la cocina. */
+  station?: string | null;
 };
 
 export type Order = {
