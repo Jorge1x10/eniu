@@ -5,10 +5,11 @@
 //! El panel habla con el mismo backend de siempre. Más adelante este programa
 //! podrá guardar datos del punto de venta en el equipo.
 
+mod downloads;
 mod printing;
 
 use tauri::webview::NewWindowResponse;
-use tauri::{Url, WebviewUrl, WebviewWindowBuilder};
+use tauri::{Manager, Url, WebviewUrl, WebviewWindowBuilder};
 
 /// Las impresoras instaladas en el equipo.
 #[tauri::command]
@@ -23,6 +24,24 @@ async fn print_raw(printer: String, data: Vec<u8>) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || printing::print(&printer, &data))
         .await
         .map_err(|e| e.to_string())?
+}
+
+/// Guarda un archivo del panel (p. ej. un QR) en la carpeta Descargas y abre
+/// el Explorador con el archivo marcado. Devuelve la ruta donde quedó.
+#[tauri::command]
+async fn save_download(app: tauri::AppHandle, name: String, data: Vec<u8>) -> Result<String, String> {
+    // Windows y macOS siempre la tienen; un Linux sin escritorio configurado,
+    // no: ahí va a `~/Downloads`.
+    let dir = app
+        .path()
+        .download_dir()
+        .or_else(|_| app.path().home_dir().map(|home| home.join("Downloads")))
+        .map_err(|_| "No encontramos la carpeta Descargas.".to_string())?;
+    let path = tauri::async_runtime::spawn_blocking(move || downloads::save(&dir, &name, &data))
+        .await
+        .map_err(|e| e.to_string())??;
+    let _ = tauri_plugin_opener::reveal_item_in_dir(&path);
+    Ok(path.to_string_lossy().into_owned())
 }
 
 /// Lo que se queda dentro del programa: el panel empaquetado (o el servidor de
@@ -60,7 +79,7 @@ fn updater_pubkey(config: &tauri::Config) -> Option<String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_process::init())
-        .invoke_handler(tauri::generate_handler![list_printers, print_raw])
+        .invoke_handler(tauri::generate_handler![list_printers, print_raw, save_download])
         .setup(|app| {
             // Actualizaciones sólo con la llave pública puesta: un build sin
             // ella (desarrollo, pruebas) no busca ni instala nada.
