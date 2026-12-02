@@ -1,0 +1,104 @@
+name: Publicar escritorio
+
+# Publica una versión del programa de escritorio (desktop/eniu-desktop) como
+# release de GitHub: el instalador de Windows, su firma y `latest.json`. Los
+# programas ya instalados consultan
+# https://github.com/Jorge1x10/eniu/releases/latest/download/latest.json, ven
+# la versión nueva y ofrecen "Actualizar y reiniciar".
+#
+# Se corre a mano (Actions → Publicar escritorio → Run workflow) desde main,
+# después de subir la versión en desktop/eniu-desktop/src-tauri/tauri.conf.json.
+#
+# Necesita los secretos TAURI_SIGNING_PRIVATE_KEY y
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD (la llave con la que se firman las
+# actualizaciones) y la llave pública en tauri.conf.json. Ver el README.
+on:
+  workflow_dispatch:
+    inputs:
+      notas:
+        description: "Qué cambió (lo ve quien actualiza)"
+        required: false
+        default: ""
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    name: Publicar (Windows)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versión y revisiones previas
+        id: version
+        working-directory: desktop/eniu-desktop
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          pubkey=$(node -p "require('./src-tauri/tauri.conf.json').plugins.updater.pubkey")
+          tag="escritorio-v$version"
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Falta el secreto TAURI_SIGNING_PRIVATE_KEY (ver desktop/eniu-desktop/README.md)."; exit 1
+          fi
+          if [ -z "$pubkey" ]; then
+            echo "::error::Falta la llave pública en plugins.updater.pubkey de tauri.conf.json."; exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "::error::Ya existe $tag. Sube la versión en tauri.conf.json antes de publicar."; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            client/eniu/package-lock.json
+            desktop/eniu-desktop/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/eniu-desktop/src-tauri
+      - name: Dependencias
+        run: |
+          npm ci --prefix client/eniu
+          npm ci --prefix desktop/eniu-desktop
+      - name: Instalador firmado
+        working-directory: desktop/eniu-desktop
+        env:
+          # Sólo aquí se generan los archivos de actualización (necesitan la llave privada).
+          TAURI_CONFIG: '{"bundle":{"createUpdaterArtifacts":true}}'
+        run: npx tauri build
+      - name: latest.json
+        working-directory: desktop/eniu-desktop
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+          NOTAS: ${{ inputs.notas }}
+        run: |
+          dir=src-tauri/target/release/bundle/nsis
+          exe="Eniu_${VERSION}_x64-setup.exe"
+          node scripts/latest-json.mjs --version "$VERSION" --installer "$dir/$exe" --signature "$dir/$exe.sig" \
+            --url "https://github.com/${{ github.repository }}/releases/download/$TAG/$exe" --notes "$NOTAS" > "$dir/latest.json"
+          cat "$dir/latest.json"
+      - name: Release
+        working-directory: desktop/eniu-desktop/src-tauri/target/release/bundle/nsis
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+          NOTAS: ${{ inputs.notas }}
+        run: |
+          gh release create "$TAG" "Eniu_${VERSION}_x64-setup.exe" "Eniu_${VERSION}_x64-setup.exe.sig" latest.json \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest \
+            --title "Eniu para escritorio $VERSION" \
+            --notes "${NOTAS:-Versión $VERSION del programa de escritorio.} Descarga Eniu_${VERSION}_x64-setup.exe para instalarlo en Windows; si ya lo tienes, se actualiza solo desde el programa."

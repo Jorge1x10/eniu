@@ -7,6 +7,7 @@ import MotionDiv from '../hooks/MotionDiv';
 import { BusinessProvider } from '../../Business/services/BusinessProvider';
 import { useBusiness } from '../../Business/services/useBusiness';
 import OrderNotifications from '../../Ordering/components/OrderNotifications';
+import DesktopUpdate from '../../../desktop/DesktopUpdate';
 import { LiveOrdersProvider, useLiveOrdersContext } from '../../Ordering/context/LiveOrdersContext';
 import mobileLogo from '../../../assets/Images/eniu-logo-dark.webp';
 import { useTranslation } from "react-i18next";
@@ -66,6 +67,7 @@ function DashboardShell() {
       </main>
 
       <OrderNotifications />
+      <DesktopUpdate />
     </div>
   )
 }
