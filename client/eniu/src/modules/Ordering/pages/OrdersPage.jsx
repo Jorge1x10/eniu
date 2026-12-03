@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Banknote, Bell, BellOff, ClipboardList, Phone, Printer, ShoppingBag, WifiOff } from "lucide-react";
-import { Link } from "react-router";
+import { Banknote, Bell, BellOff, ClipboardList, MapPin, Phone, Printer, ShoppingBag, WifiOff } from "lucide-react";
+import { formatPayWith } from "../utils/delivery";
+import { Link, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import PlanBadge from "../../auth/components/PlanBadge";
@@ -8,6 +9,7 @@ import { usePlan } from "../../auth/hooks/usePlan";
 import { useBusiness } from "../../Business/services/useBusiness";
 import { formatCurrency, formatDate } from "../../../i18n/formats";
 import CheckoutDialog from "../../Cash/components/CheckoutDialog";
+import ChannelFilter from "../components/ChannelFilter";
 import ConfirmDialog from "../components/ConfirmDialog";
 import MesaBadge from "../components/MesaBadge";
 import OrderTicket from "../components/OrderTicket";
@@ -18,6 +20,7 @@ import { loadPrintSettings, wasAutoPrinted } from "../printing/printSettings";
 import { printOrderTicket } from "../printing/printTicket";
 import { useLiveOrdersContext } from "../context/LiveOrdersContext";
 import { orderingErrorMessage, useOrderingService } from "../services/orderingService";
+import { CHANNEL_PARAM, accountChannel, channelFromParam, channelSummary, paramForChannel } from "../utils/channels";
 import { orderLabel } from "../utils/labels";
 import {
   orderSoundReady,
@@ -32,8 +35,14 @@ const VIEW_KEY = "eniu.orders.view";
 const STATUS_COLUMNS = [
   { key: "pending", title: "Por aceptar", statuses: ["pending"] },
   { key: "kitchen", title: "En cocina", statuses: ["received", "preparing"] },
-  { key: "ready", title: "Listos", statuses: ["ready"] },
+  { key: "ready", title: "Listos", statuses: ["ready", "on_the_way"] },
 ];
+
+const EMPTY_CHANNEL = {
+  table: "No hay mesas con cuenta abierta",
+  takeaway: "No hay pedidos para llevar abiertos",
+  delivery: "No hay pedidos a domicilio abiertos",
+};
 
 function storedView() {
   try {
@@ -79,6 +88,16 @@ function OrdersBoard({ business }) {
   const [printSettingsOpen, setPrintSettingsOpen] = useState(false);
   const [takeawayOpen, setTakeawayOpen] = useState(false);
   const [autoPrint, setAutoPrint] = useState(() => loadPrintSettings().autoPrint);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const channel = channelFromParam(searchParams.get(CHANNEL_PARAM));
+  const channelOptions = useMemo(() => channelSummary(accounts, ordering), [accounts, ordering]);
+  // Un filtro que ya no aparece (el canal se apagó y no le quedan cuentas)
+  // no puede seguir escondiendo pedidos.
+  const activeChannel = channelOptions.some((option) => option.key === channel) ? channel : "all";
+  const visibleAccounts = useMemo(
+    () => (activeChannel === "all" ? accounts : accounts.filter((account) => accountChannel(account) === activeChannel)),
+    [accounts, activeChannel],
+  );
 
   // El navegador no deja sonar nada hasta que la persona toca la página. Si
   // el sonido estaba activado, se desbloquea con el primer toque.
@@ -92,18 +111,28 @@ function OrdersBoard({ business }) {
   }, []);
 
   const counts = useMemo(() => {
-    const orders = accounts.flatMap((account) => account.orders);
+    const orders = visibleAccounts.flatMap((account) => account.orders);
     return {
       pending: orders.filter((order) => order.status === "pending").length,
       kitchen: orders.filter((order) => order.status === "received" || order.status === "preparing").length,
-      ready: orders.filter((order) => order.status === "ready").length,
+      ready: orders.filter((order) => order.status === "ready" || order.status === "on_the_way").length,
     };
-  }, [accounts]);
+  }, [visibleAccounts]);
 
   // Las mesas con pedidos por aceptar van primero; después, la más antigua.
-  const sortedAccounts = useMemo(() => [...accounts].sort((a, b) =>
+  const sortedAccounts = useMemo(() => [...visibleAccounts].sort((a, b) =>
     (b.pending_orders > 0) - (a.pending_orders > 0) || a.opened_at.localeCompare(b.opened_at)
-  ), [accounts]);
+  ), [visibleAccounts]);
+
+  function changeChannel(next) {
+    setSearchParams((current) => {
+      const params = new URLSearchParams(current);
+      const value = paramForChannel(next);
+      if (value) params.set(CHANNEL_PARAM, value);
+      else params.delete(CHANNEL_PARAM);
+      return params;
+    }, { replace: true });
+  }
 
   function changeView(next) {
     setView(next);
@@ -161,7 +190,7 @@ function OrdersBoard({ business }) {
     onAdvance: (status) => advance(order, status),
     onReject: () => setConfirming({ kind: "reject", account, order }),
     onRemoveItem: (item) => removeItem(order, item),
-    onPrint: () => printOrderTicket({ order, table: account.table, businessName: business.name, reprint: wasAutoPrinted(order.id) }),
+    onPrint: () => printOrderTicket({ order, table: account.table, businessName: business.name, reprint: wasAutoPrinted(order.id), currency }),
   });
 
   return (
@@ -197,12 +226,12 @@ function OrdersBoard({ business }) {
           <button
             type="button"
             onClick={() => setTakeawayOpen(true)}
-            aria-label={ordering?.takeaway ? t("Pedidos para llevar: activados") : t("Pedidos para llevar")}
-            title={t("Pedidos para llevar")}
+            aria-label={ordering?.takeaway || ordering?.delivery ? t("Para llevar y a domicilio: activados") : t("Para llevar y a domicilio")}
+            title={t("Para llevar y a domicilio")}
             className="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-eniu-warm bg-eniu-surface hover:bg-eniu-surface-alt"
           >
             <ShoppingBag size={18} aria-hidden="true" />
-            {ordering?.takeaway && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-eniu-success ring-2 ring-eniu-surface" />}
+            {(ordering?.takeaway || ordering?.delivery) && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-eniu-success ring-2 ring-eniu-surface" />}
           </button>
           <button
             type="button"
@@ -226,6 +255,8 @@ function OrdersBoard({ business }) {
         <Counter label={t("Listos")} value={counts.ready} className="border border-eniu-warm bg-eniu-surface" labelClass="text-eniu-muted" valueClass="text-eniu-success" />
       </dl>
 
+      <ChannelFilter options={channelOptions} value={activeChannel} onChange={changeChannel} />
+
       <OrderingNotice ordering={ordering} trialEnds={limits?.orders_free_until} />
       {error && (
         <p role="status" className="flex items-center gap-2 rounded-xl bg-eniu-sand px-4 py-3 text-sm font-semibold">
@@ -241,7 +272,7 @@ function OrdersBoard({ business }) {
       ) : view === "status" ? (
         <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]">
           {STATUS_COLUMNS.map((column) => {
-            const entries = accounts
+            const entries = visibleAccounts
               .flatMap((account) => account.orders
                 .filter((order) => column.statuses.includes(order.status))
                 .map((order) => ({ account, order })))
@@ -271,6 +302,14 @@ function OrdersBoard({ business }) {
               </section>
             );
           })}
+        </div>
+      ) : sortedAccounts.length === 0 && activeChannel !== "all" ? (
+        <div className="rounded-3xl border border-dashed border-eniu-warm bg-eniu-surface px-6 py-12 text-center">
+          <h2 className="text-xl font-black">{t(EMPTY_CHANNEL[activeChannel])}</h2>
+          <p className="mt-2 text-sm text-eniu-muted">{t("Aparecerán aquí en cuanto llegue uno.")}</p>
+          <button type="button" onClick={() => changeChannel("all")} className="mt-6 inline-flex min-h-11 cursor-pointer items-center rounded-xl border-[1.5px] border-eniu-text px-5 font-bold hover:bg-eniu-surface-alt">
+            {t("Ver todos los pedidos")}
+          </button>
         </div>
       ) : sortedAccounts.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-eniu-warm bg-eniu-surface px-6 py-14 text-center">
@@ -390,7 +429,7 @@ function TableCard({ account, currency, ticketHandlers, onCharge }) {
       }`}
     >
       <header className="mb-4 flex items-center gap-3">
-        <MesaBadge number={account.table.number} takeaway={account.table.takeaway} size={50} as="h2" />
+        <MesaBadge number={account.table.number} takeaway={account.table.takeaway} delivery={Boolean(account.table.delivery)} size={50} as="h2" />
         {account.table.takeaway ? (
           <div className="min-w-0 flex-1">
             <p className="truncate font-extrabold">{account.table.name}</p>
@@ -409,6 +448,13 @@ function TableCard({ account, currency, ticketHandlers, onCharge }) {
           </span>
         )}
       </header>
+      {account.table.delivery && (
+        <div className="-mt-1 mb-4 rounded-2xl bg-eniu-surface-alt p-3 text-sm">
+          <p className="flex items-start gap-1.5 font-bold"><MapPin size={15} aria-hidden="true" className="mt-0.5 shrink-0" /> <span>{account.table.delivery.address} · {account.table.delivery.zone}</span></p>
+          {account.table.delivery.references && <p className="ml-5 text-eniu-muted">{account.table.delivery.references}</p>}
+          <p className="ml-5 mt-1 font-semibold">{formatPayWith(account.table.delivery, currency, account.total)}</p>
+        </div>
+      )}
 
       <div className="space-y-3">
         {account.orders.map((order) => (
@@ -425,7 +471,11 @@ function TableCard({ account, currency, ticketHandlers, onCharge }) {
 
       <footer className="mt-4 border-t border-eniu-warm pt-4">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-sm font-bold text-eniu-muted">{account.table.takeaway ? t("Total · paga al recoger") : t("Cuenta de la mesa")}</p>
+          <p className="text-sm font-bold text-eniu-muted">
+            {account.table.delivery
+              ? t("Total con envío de {{fee}}", { fee: formatCurrency(Number(account.table.delivery.fee), currency) })
+              : account.table.takeaway ? t("Total · paga al recoger") : t("Cuenta de la mesa")}
+          </p>
           <p className="text-xl font-black tabular-nums">{formatCurrency(Number(account.total), currency)}</p>
         </div>
         <button
