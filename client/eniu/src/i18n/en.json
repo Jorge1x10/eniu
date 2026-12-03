@@ -1112,5 +1112,13 @@
   "Cada mesa tiene su QR para que tus clientes pidan desde su celular; los pedidos llegan a Pedidos y se cobran en la Caja.": "Each table has its own QR so your customers can order from their phone; orders arrive in Orders and are paid at the Cash register.",
   "Pedidos, mesas y caja vienen con Esencial. Tu menú se sigue viendo, pero nadie puede pedir.": "Orders, tables and the cash register come with Essential. Your menu is still visible, but no one can order.",
   "Las estadísticas de pedidos vienen con Esencial": "Order statistics come with Essential",
-  "Lo más pedido, cuánto vendes y tu ticket promedio, con los pedidos que recibes desde el menú.": "Your best sellers, how much you sell and your average ticket, from the orders you receive through your menu."
+  "Lo más pedido, cuánto vendes y tu ticket promedio, con los pedidos que recibes desde el menú.": "Your best sellers, how much you sell and your average ticket, from the orders you receive through your menu.",
+  "Filtrar por disponibilidad": "Filter by availability",
+  "Disponibles": "Available",
+  "Agotados": "Sold out",
+  "Marcar agotado": "Mark sold out",
+  "Marcar disponible": "Mark available",
+  "No hay productos agotados.": "No products are sold out.",
+  "No hay productos disponibles con este filtro.": "No available products match this filter.",
+  "No pudimos cambiar la disponibilidad del producto.": "We couldn’t change the product’s availability."
 }

@@ -5,6 +5,8 @@ import { AppState } from 'react-native';
 import { usePlan } from '@/features/auth/use-plan';
 import { useBusiness } from '@/features/business/business-context';
 import { api } from '@/lib/api';
+
+import { playOrderSound } from './order-sound';
 import type { LiveOrders, OrderingState, OrderStatus, TableAccount } from '@/types/models';
 
 /** Cada cuánto pregunta la app si llegó algo (ver `docs/ORDERING.md`). */
@@ -76,10 +78,11 @@ export function OrdersProvider({ children }: PropsWithChildren) {
       versionRef.current = data.version;
       if (!data.changed) return;
       const pending = data.accounts.flatMap((account) => account.orders.filter((order) => order.status === 'pending').map((order) => order.id));
-      // TODO(diseño): el diseño avisa con un sonido. La app no tiene librería de
-      // audio y no se agregan dependencias; mientras tanto, vibra.
+      // Pedido nuevo con la app abierta: sonido (si está activado) y vibración.
+      // Lo que ya estaba pendiente al abrir no suena.
       if (seenRef.current && pending.some((id) => !seenRef.current!.has(id))) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        playOrderSound();
       }
       seenRef.current = new Set(pending);
       setAccounts(data.accounts.map(withPlace));

@@ -89,8 +89,10 @@ igual que los pedidos.
 - ~~Mesas y QR desde la app~~: hecho (crear una o en rango, ver el QR,
   compartir su enlace, editar, cambiar QR, borrar). Imprimir todos en una
   hoja sigue en el panel web.
-- Datos que el rediseño dejó con `TODO(diseño)`: cambio de contraseña, filtro
-  de agotados, sonido en la app.
+- ~~Pendientes del rediseño~~: hecho. Cambio de contraseña y cerrar las demás
+  sesiones en la app; filtro de agotados y "Marcar agotado" a un clic en el
+  panel (y chip "Agotados" en la app); sonido de pedido nuevo en la app, con
+  interruptor en Ajustes.
 
 ## Decisiones abiertas
 

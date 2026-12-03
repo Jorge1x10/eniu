@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Image, PackageOpen, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { Link, useParams } from "react-router";
+import { ArrowLeft, Ban, Check, Image, PackageOpen, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Link, useParams, useSearchParams } from "react-router";
 
 import PlanBadge from "../../auth/components/PlanBadge";
 import { usePlan } from "../../auth/hooks/usePlan";
@@ -15,6 +15,13 @@ import { formatCurrency, formatDate } from "../../../i18n/formats";
 
 const ALL = "all";
 const UNCATEGORIZED = "uncategorized";
+// Disponibilidad: vive en la URL (`?estado=agotados`) para que el atajo
+// "Marcar agotados" del inicio y un enlace guardado abran ya filtrado.
+const AVAILABILITY = [
+  { key: ALL, param: null, label: "Todos" },
+  { key: "available", param: "disponibles", label: "Disponibles" },
+  { key: "soldout", param: "agotados", label: "Agotados" },
+];
 // Se resuelve en cada uso para que el formato siga al idioma en curso.
 const currency = { format: (value) => formatCurrency(value) };
 
@@ -37,6 +44,10 @@ export default function ProductsPage() {
   const [categories, setCategories] = useState([]);
   const [catalogue, setCatalogue] = useState(null);
   const [filter, setFilter] = useState(ALL);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const availability = AVAILABILITY.find((option) => option.param && option.param === searchParams.get("estado"))?.key || ALL;
+  const [toggling, setToggling] = useState(null);
+  const [toggleError, setToggleError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [success, setSuccess] = useState("");
@@ -88,10 +99,42 @@ export default function ProductsPage() {
 
   const categoryNames = useMemo(() => new Map(categories.map((item) => [item.id, item.name])), [categories]);
   const visibleProducts = useMemo(() => products.filter((product) => {
+    if (availability === "available" && !product.is_available) return false;
+    if (availability === "soldout" && product.is_available) return false;
     if (filter === ALL) return true;
     if (filter === UNCATEGORIZED) return product.category_id === null;
     return product.category_id === filter;
-  }), [filter, products]);
+  }), [availability, filter, products]);
+  const availabilityCounts = useMemo(() => ({
+    [ALL]: products.length,
+    available: products.filter((product) => product.is_available).length,
+    soldout: products.filter((product) => !product.is_available).length,
+  }), [products]);
+
+  function changeAvailability(key) {
+    setSearchParams((current) => {
+      const params = new URLSearchParams(current);
+      const value = AVAILABILITY.find((option) => option.key === key)?.param;
+      if (value) params.set("estado", value);
+      else params.delete("estado");
+      return params;
+    }, { replace: true });
+  }
+
+  // Agotar o reponer sin abrir el editor: es lo que se hace a media jornada.
+  async function toggleAvailable(product) {
+    setToggling(product.id);
+    setToggleError("");
+    setSuccess("");
+    const response = await updateProduct(product.id, { is_available: !product.is_available });
+    setToggling(null);
+    if (!response.ok) {
+      setToggleError(getProductErrorMessage(response, t("No pudimos cambiar la disponibilidad del producto.")));
+      return;
+    }
+    const updated = response.data?.product;
+    setProducts((current) => current.map((item) => (item.id === product.id ? { ...item, ...(updated || {}), is_available: updated?.is_available ?? !product.is_available } : item)));
+  }
 
   function savedProduct(product, wasEditing) {
     setProducts((current) => wasEditing
@@ -120,11 +163,25 @@ export default function ProductsPage() {
         <div className="flex flex-wrap items-center gap-2">{atProductLimit && <PlanBadge label={t("Productos ilimitados en Esencial")} />}<button type="button" onClick={() => setIsCreating(true)} disabled={isLoading || Boolean(loadError) || atProductLimit} title={atProductLimit ? t("Tu plan actual permite hasta {{limit}} productos por menú.", { limit: limits.max_products_per_catalogue }) : undefined} className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#FFE05A] px-5 py-2.5 font-semibold hover:bg-[#E8C93D] disabled:cursor-not-allowed disabled:opacity-50"><Plus size={18} /> {t("Crear producto")}</button></div>
       </header>
       {success && <p role="status" className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700">{success}</p>}
+      {toggleError && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{toggleError}</p>}
 
       {!isLoading && !loadError && products.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-2xl border border-[#E9DDB7] bg-white p-4 sm:flex-row sm:items-center">
-          <label htmlFor="product-filter" className="text-sm font-semibold text-[#2A2A2A]">{t("Filtrar por categoría")}</label>
-          <select id="product-filter" value={filter} onChange={(event) => setFilter(event.target.value)} className="cursor-pointer rounded-xl border border-[#D9D9D9] bg-[#FFFDF5] px-4 py-2.5 outline-none sm:ml-auto sm:min-w-60">
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#E9DDB7] bg-white p-4 sm:flex-row sm:flex-wrap sm:items-center">
+          <div role="group" aria-label={t("Filtrar por disponibilidad")} className="flex flex-wrap gap-2">
+            {AVAILABILITY.map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                aria-pressed={availability === option.key}
+                onClick={() => changeAvailability(option.key)}
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold ${availability === option.key ? "border-[#111111] bg-[#111111] text-white" : "border-[#D9D9D9] bg-[#FFFDF5] hover:bg-[#FFF8DE]"}`}
+              >
+                {t(option.label)} <span className="tabular-nums opacity-70">{availabilityCounts[option.key]}</span>
+              </button>
+            ))}
+          </div>
+          <label htmlFor="product-filter" className="text-sm font-semibold text-[#2A2A2A] sm:ml-auto">{t("Filtrar por categoría")}</label>
+          <select id="product-filter" value={filter} onChange={(event) => setFilter(event.target.value)} className="cursor-pointer rounded-xl border border-[#D9D9D9] bg-[#FFFDF5] px-4 py-2.5 outline-none sm:min-w-60">
             <option value={ALL}>{t("Todos")}</option><option value={UNCATEGORIZED}>{t("Sin categoría")}</option>
             {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
           </select>
@@ -134,10 +191,10 @@ export default function ProductsPage() {
       {isLoading ? <LoadingGrid /> : loadError ? <ErrorState message={loadError} onRetry={() => loadData()} /> : products.length === 0 ? (
         <EmptyState onAction={() => setIsCreating(true)} />
       ) : visibleProducts.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#D7C990] bg-[#FFFDF5] p-10 text-center"><h2 className="text-lg font-bold">{t("No hay productos en esta categoría.")}</h2><button type="button" onClick={() => setFilter(ALL)} className="mt-4 cursor-pointer font-semibold text-[#8A7420] underline">{t("Ver todos")}</button></div>
+        <div className="rounded-2xl border border-dashed border-[#D7C990] bg-[#FFFDF5] p-10 text-center"><h2 className="text-lg font-bold">{availability === "soldout" ? t("No hay productos agotados.") : availability === "available" ? t("No hay productos disponibles con este filtro.") : t("No hay productos en esta categoría.")}</h2><button type="button" onClick={() => { setFilter(ALL); changeAvailability(ALL); }} className="mt-4 min-h-11 cursor-pointer font-semibold text-[#8A7420] underline">{t("Ver todos")}</button></div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visibleProducts.map((product) => <ProductCard key={product.id} product={product} categoryName={categoryNames.get(product.category_id)} onEdit={setEditing} onDelete={setDeleting} />)}
+          {visibleProducts.map((product) => <ProductCard key={product.id} product={product} categoryName={categoryNames.get(product.category_id)} onEdit={setEditing} onDelete={setDeleting} onToggle={toggleAvailable} toggling={toggling === product.id} />)}
         </div>
       )}
 
@@ -147,7 +204,7 @@ export default function ProductsPage() {
   );
 }
 
-function ProductCard({ product, categoryName, onEdit, onDelete }) {
+function ProductCard({ product, categoryName, onEdit, onDelete, onToggle, toggling }) {
   const { t } = useTranslation();
 
   const numericPrice = product.price === null ? null : Number(product.price);
@@ -165,11 +222,15 @@ function ProductCard({ product, categoryName, onEdit, onDelete }) {
     <article className="flex min-h-64 flex-col overflow-hidden rounded-2xl border border-[#E9DDB7] bg-white shadow-sm">
       <div className="flex h-28 items-center justify-center bg-[#F8E8AE]/60 text-[#8A7420]">{imageUrl ? <img src={imageUrl} alt={t("Imagen de {{name}}", { name: product.name })} className="h-full w-full object-cover" /> : <Image size={28} aria-hidden="true" />}</div>
       <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-start justify-between gap-3"><h2 className="min-w-0 truncate text-lg font-bold">{product.name}</h2><span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${product.is_available ? "bg-green-50 text-green-700" : "bg-[#EFEFEF] text-[#666666]"}`}>{product.is_available ? "Disponible" : t("No disponible")}</span></div>
+        <div className="flex items-start justify-between gap-3"><h2 className="min-w-0 truncate text-lg font-bold">{product.name}</h2><span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${product.is_available ? "bg-green-50 text-green-700" : "bg-[#EFEFEF] text-[#666666]"}`}>{product.is_available ? t("Disponible") : t("Agotado")}</span></div>
         <p className="mt-2 line-clamp-2 text-sm text-[#666666]">{product.description || t("Sin descripción")}</p>
         <div className="mt-4 flex items-center justify-between gap-3"><span className="rounded-full bg-[#F8E8AE] px-2.5 py-1 text-xs font-semibold text-[#5E501A]">{categoryName || t("Sin categoría")}</span><strong>{numericPrice === null ? t("Sin precio") : currency.format(numericPrice)}</strong></div>
         {product.updated_at && <p className="mt-3 text-xs text-[#777777]">{t("Actualizado")} {formatDate(new Date(product.updated_at), { dateStyle: "medium" })}</p>}
-        <div className="mt-4 flex gap-2 border-t border-[#EFE8D1] pt-4"><button type="button" onClick={() => onEdit(product)} className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2A2A2A] px-3 py-2 text-sm font-semibold text-white hover:bg-[#111111]"><Pencil size={15} /> {t("Editar")}</button><button type="button" onClick={() => onDelete(product)} aria-label={t("Eliminar {{name}}", { name: product.name })} className="cursor-pointer rounded-xl border border-red-200 p-2.5 text-red-700 hover:bg-red-50"><Trash2 size={16} /></button></div>
+        <button type="button" onClick={() => onToggle(product)} disabled={toggling} aria-pressed={!product.is_available} className="mt-4 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#D9D9D9] px-3 text-sm font-semibold hover:bg-[#FFF8DE] disabled:cursor-wait disabled:opacity-60">
+          {product.is_available ? <Ban size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}
+          {product.is_available ? t("Marcar agotado") : t("Marcar disponible")}
+        </button>
+        <div className="mt-2 flex gap-2 border-t border-[#EFE8D1] pt-4"><button type="button" onClick={() => onEdit(product)} className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2A2A2A] px-3 py-2 text-sm font-semibold text-white hover:bg-[#111111]"><Pencil size={15} /> {t("Editar")}</button><button type="button" onClick={() => onDelete(product)} aria-label={t("Eliminar {{name}}", { name: product.name })} className="cursor-pointer rounded-xl border border-red-200 p-2.5 text-red-700 hover:bg-red-50"><Trash2 size={16} /></button></div>
       </div>
     </article>
   );
