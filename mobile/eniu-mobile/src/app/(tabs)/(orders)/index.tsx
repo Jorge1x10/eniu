@@ -85,15 +85,23 @@ export default function OrdersScreen() {
       </View>
 
       {available ? (
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => router.push('/(tabs)/(orders)/caja')}
-          style={({ pressed }) => ({ ...cardStyle(theme, 16), minHeight: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.75 : 1 })}
-        >
-          <Text style={{ flex: 1, color: theme.text, fontSize: 16, fontWeight: '800' }}>{t("Caja")}</Text>
-          <Text style={{ color: theme.muted, fontSize: 14 }}>{t("Abrir, entradas y retiros, corte")}</Text>
-          <ChevronRightIcon color={theme.muted} size={12} />
-        </Pressable>
+        <View style={{ ...cardStyle(theme, 16), overflow: 'hidden' }}>
+          {([
+            { href: '/(tabs)/(orders)/caja', title: t("Caja"), detail: t("Abrir, entradas y retiros, corte") },
+            { href: '/(tabs)/(orders)/mesas', title: t("Mesas y QR"), detail: t("Crear mesas y compartir su QR") },
+          ] as const).map((entry, index) => (
+            <Pressable
+              key={entry.href}
+              accessibilityRole="link"
+              onPress={() => router.push(entry.href)}
+              style={({ pressed }) => ({ minHeight: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: index ? 1 : 0, borderTopColor: theme.border, opacity: pressed ? 0.75 : 1 })}
+            >
+              <Text style={{ flex: 1, color: theme.text, fontSize: 16, fontWeight: '800' }}>{entry.title}</Text>
+              <Text numberOfLines={1} style={{ flexShrink: 1, color: theme.muted, fontSize: 14 }}>{entry.detail}</Text>
+              <ChevronRightIcon color={theme.muted} size={12} />
+            </Pressable>
+          ))}
+        </View>
       ) : null}
 
       {planOff ? (
