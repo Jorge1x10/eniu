@@ -4,10 +4,11 @@ import { AppState } from 'react-native';
 
 import { usePlan } from '@/features/auth/use-plan';
 import { useBusiness } from '@/features/business/business-context';
+import { autoPrintAccepted } from '@/features/printing/print-order';
 import { api } from '@/lib/api';
 
 import { playOrderSound } from './order-sound';
-import type { LiveOrders, OrderingState, OrderStatus, TableAccount } from '@/types/models';
+import type { LiveOrders, OrderingState, OrderStatus, TableAccount, TableLabel } from '@/types/models';
 
 /** Cada cuánto pregunta la app si llegó algo (ver `docs/ORDERING.md`). */
 const POLL_MS = 5000;
@@ -25,6 +26,9 @@ type OrdersContextValue = {
   setStatus: (orderId: string, status: Exclude<OrderStatus, 'pending'>) => Promise<void>;
   cancelItem: (orderId: string, itemId: string) => Promise<void>;
   closeAccount: (accountId: string) => Promise<void>;
+  /** La comanda de un pedido aceptado no salió en la impresora de este teléfono. */
+  printProblem: { orderId: string; place: TableLabel } | null;
+  dismissPrintProblem: () => void;
 };
 
 const OrdersContext = createContext<OrdersContextValue | null>(null);
@@ -66,7 +70,11 @@ export function OrdersProvider({ children }: PropsWithChildren) {
   const [offline, setOffline] = useState(false);
   const versionRef = useRef<number | null>(null);
   const seenRef = useRef<Set<string> | null>(null);
+  const statusRef = useRef<Map<string, OrderStatus> | null>(null);
   const busyRef = useRef(false);
+  const [printProblem, setPrintProblem] = useState<OrdersContextValue['printProblem']>(null);
+  const businessRef = useRef(selectedBusiness);
+  useEffect(() => { businessRef.current = selectedBusiness; }, [selectedBusiness]);
 
   const load = useCallback(async (force = false) => {
     if (!available || !businessId || (busyRef.current && !force)) return;
@@ -85,7 +93,27 @@ export function OrdersProvider({ children }: PropsWithChildren) {
         playOrderSound();
       }
       seenRef.current = new Set(pending);
-      setAccounts(data.accounts.map(withPlace));
+      const placed = data.accounts.map(withPlace);
+      // Pedido aceptado (aquí, en otro teléfono o en el panel): la comanda
+      // sale en la impresora de este teléfono si está marcado para imprimir.
+      const previous = statusRef.current;
+      const statuses = new Map<string, OrderStatus>();
+      for (const account of placed) {
+        for (const order of account.orders) {
+          statuses.set(order.id, order.status);
+          if (!previous) continue;
+          const before = previous.get(order.id);
+          const accepted = order.status !== 'pending' && order.status !== 'cancelled' && (before === 'pending' || (before === undefined && order.status === 'received'));
+          if (!accepted) continue;
+          const business = businessRef.current;
+          autoPrintAccepted(
+            { order, table: account.table, businessName: business?.name ?? '', currency: business?.currency || 'MXN' },
+            () => setPrintProblem({ orderId: order.id, place: account.table }),
+          );
+        }
+      }
+      statusRef.current = statuses;
+      setAccounts(placed);
       setOrderingState(data.ordering);
     } catch {
       // Se conserva lo último que se vio: un fallo de red no vacía la pantalla.
@@ -99,6 +127,7 @@ export function OrdersProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     versionRef.current = null;
     seenRef.current = null;
+    statusRef.current = null;
     const reset = setTimeout(() => { setAccounts([]); setOrderingState(null); setLoaded(false); }, 0);
     if (!available) return () => clearTimeout(reset);
     const first = setTimeout(() => load(true), 0);
@@ -127,7 +156,9 @@ export function OrdersProvider({ children }: PropsWithChildren) {
     setStatus: (orderId, status) => after(() => api.patch(`businesses/${businessId}/orders/${orderId}`, { status })),
     cancelItem: (orderId, itemId) => after(() => api.post(`businesses/${businessId}/orders/${orderId}/items/${itemId}/cancel`)),
     closeAccount: (accountId) => after(() => api.post(`businesses/${businessId}/accounts/${accountId}/close`)),
-  }), [accounts, after, available, businessId, load, loaded, offline, ordering]);
+    printProblem,
+    dismissPrintProblem: () => setPrintProblem(null),
+  }), [accounts, after, available, businessId, load, loaded, offline, ordering, printProblem]);
 
   return <OrdersContext value={value}>{children}</OrdersContext>;
 }

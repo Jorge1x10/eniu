@@ -40,7 +40,10 @@ igual que los pedidos.
 - ~~Impresoras que toman trabajos del servidor (Star CloudPRNT, Epson
   Server Direct Print)~~: descartado. El programa de escritorio (Tauri)
   imprimirá directo en cualquier térmica.
-- [ ] Bluetooth de 58 mm desde la app.
+- [x] Bluetooth de 58 mm desde la app (BLE, Android y iPhone): buscar y
+      elegir la impresora, prueba, imprimir al aceptar, botón "Imprimir" en
+      cada comanda y las mismas estaciones que el panel. Necesita un build
+      nuevo de la app (módulo nativo).
 - [x] Separar por estación según la categoría: cada categoría dice dónde se
       prepara ("Barra"; vacía es la cocina), cada línea lo copia al pedir y
       cada equipo elige qué estaciones imprime, o una comanda por estación.
@@ -102,8 +105,8 @@ igual que los pedidos.
   interruptor en Ajustes.
 - ~~La app al nivel del panel~~: hecho (estadísticas de pedidos, "Pedidos
   hoy", filtro por tipo de pedido y ajuste de para llevar y a domicilio).
-  Lo que sigue sólo en el panel: imprimir todas las mesas en una hoja y la
-  comanda impresa (en la app llegará con el Bluetooth de 58 mm).
+  La comanda impresa llegó con el Bluetooth de 58 mm. Lo que sigue sólo en
+  el panel: imprimir todas las mesas en una hoja.
 
 ## Decisiones abiertas
 

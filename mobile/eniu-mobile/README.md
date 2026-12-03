@@ -51,6 +51,19 @@ npm run start:dev
 
 La app incluye inicio de sesión y registro por correo o Google, selección de negocio, dashboard, menús, productos, categorías, publicación con QR, analíticas y configuración de cuenta. Los tokens se almacenan con `expo-secure-store` en iOS y Android.
 
+## Impresora Bluetooth
+
+Pedidos → Impresora imprime las comandas en una térmica de 58 mm por
+Bluetooth de bajo consumo (BLE), con comandos ESC/POS y acentos en PC850
+(`src/features/printing`). Usa `react-native-ble-manager`, un módulo nativo:
+no funciona en Expo Go ni en la web, y las builds hechas antes de agregarlo
+muestran "Actualiza la app". El plugin de `app.json` agrega los permisos de
+Bluetooth (en Android 12+ sin ubicación) y el texto de iOS.
+
+Sólo BLE: el Bluetooth clásico no se puede usar desde una app de iPhone.
+Casi todas las térmicas portátiles de 58 mm traen BLE; las que sólo traen el
+clásico no aparecen al buscar.
+
 ## Builds de preview y producción
 
 `eas.json` fija `EXPO_PUBLIC_API_URL` y los dos client id de Google en los

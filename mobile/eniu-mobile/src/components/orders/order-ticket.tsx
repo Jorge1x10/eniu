@@ -46,6 +46,8 @@ type Props = {
   onAdvance: (status: Exclude<OrderStatus, 'pending'>) => Promise<void>;
   onReject: () => void;
   onRemoveItem: (item: OrderItem) => Promise<void>;
+  /** Con impresora Bluetooth en este teléfono: imprime (o reimprime) la comanda. */
+  onPrint?: () => Promise<void>;
 };
 
 const NEXT: Partial<Record<OrderStatus, { status: Exclude<OrderStatus, 'pending'>; label: string }>> = {
@@ -58,7 +60,7 @@ const NEXT: Partial<Record<OrderStatus, { status: Exclude<OrderStatus, 'pending'
  * en monoespaciada y las notas de cocina resaltadas. Quitar un producto se
  * confirma en el mismo renglón.
  */
-export function OrderTicket({ order, table, currency, variant = 'status', backdrop, onAdvance, onReject, onRemoveItem }: Props) {
+export function OrderTicket({ order, table, currency, variant = 'status', backdrop, onAdvance, onReject, onRemoveItem, onPrint }: Props) {
   const { t } = useTranslation();
   const theme = useEniuTheme();
   const isDark = useColorScheme() === 'dark';
@@ -154,6 +156,18 @@ export function OrderTicket({ order, table, currency, variant = 'status', backdr
 
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ fontFamily: MONO, color: inkMuted, fontSize: 14 }}>{count === 1 ? t("1 producto") : t("{{count}} productos", { count })}</Text>
+          {onPrint && order.status !== 'pending' && order.status !== 'cancelled' ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("Imprimir comanda")}
+              disabled={busy === 'print'}
+              onPress={() => run('print', onPrint)}
+              hitSlop={8}
+              style={({ pressed }) => ({ minHeight: 36, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: theme.ticketRule, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+            >
+              {busy === 'print' ? <ActivityIndicator color={ink} size="small" /> : <Text style={{ color: ink, fontSize: 13, fontWeight: '800' }}>{t("Imprimir")}</Text>}
+            </Pressable>
+          ) : null}
           <Text style={{ fontFamily: MONO, color: ink, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{currency.format(Number(order.total))}</Text>
         </View>
 

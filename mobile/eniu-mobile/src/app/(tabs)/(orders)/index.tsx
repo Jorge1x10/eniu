@@ -15,10 +15,13 @@ import { cardStyle, useEniuTheme } from '@/constants/eniu-theme';
 import { useScreenTopPadding } from '@/constants/layout';
 import { useBusiness } from '@/features/business/business-context';
 import { useOrders } from '@/features/orders/orders-context';
+import { printerProblem } from '@/features/printing/messages';
+import { printOrderTicket } from '@/features/printing/print-order';
+import { usePrintSettings } from '@/features/printing/print-settings';
 import { usePushToggle } from '@/features/push/use-push';
 import { currentLocale } from '@/i18n/formats';
 import { confirmAction } from '@/lib/confirm';
-import type { Order, TableAccount } from '@/types/models';
+import type { Order, TableAccount, TableLabel } from '@/types/models';
 
 type Lane = 'pending' | 'kitchen' | 'ready';
 type Channel = 'all' | 'table' | 'takeaway' | 'delivery';
@@ -37,7 +40,8 @@ export default function OrdersScreen() {
   const theme = useEniuTheme();
   const topPadding = useScreenTopPadding();
   const { selectedBusiness } = useBusiness();
-  const { available, loaded, offline, accounts, ordering, refresh, setOrdering, setStatus, cancelItem, closeAccount } = useOrders();
+  const { available, loaded, offline, accounts, ordering, refresh, setOrdering, setStatus, cancelItem, closeAccount, printProblem, dismissPrintProblem } = useOrders();
+  const printSettings = usePrintSettings();
   const push = usePushToggle();
   const [lane, setLane] = useState<Lane>('pending');
   const [channel, setChannel] = useState<Channel>('all');
@@ -67,6 +71,26 @@ export default function OrdersScreen() {
   const counts = { pending: byLane('pending').length, kitchen: byLane('kitchen').length, ready: byLane('ready').length };
   // Por aceptar, lo más viejo primero; en las demás, lo más reciente arriba.
   const visible = byLane(lane).sort((a, b) => (lane === 'pending' ? 1 : -1) * a.order.created_at.localeCompare(b.order.created_at));
+
+  const placeName = (table: TableLabel) => table.delivery ? t("A domicilio") : table.takeaway ? t("Para llevar") : t("Mesa {{number}}", { number: table.number });
+
+  // Imprimir a mano: con el filtro de estaciones vacío, sale el pedido completo.
+  async function printTicket(order: Order, table: TableLabel, reprint: boolean) {
+    setError('');
+    try {
+      await printOrderTicket({ order, table, businessName: selectedBusiness?.name ?? '', currency: selectedBusiness?.currency || 'MXN', reprint, manual: true });
+    } catch (reason) {
+      setError(printerProblem(t, reason));
+    }
+  }
+
+  async function retryPrint() {
+    if (!printProblem) return;
+    const account = accounts.find((entry) => entry.orders.some((order) => order.id === printProblem.orderId));
+    const order = account?.orders.find((entry) => entry.id === printProblem.orderId);
+    dismissPrintProblem();
+    if (account && order) await printTicket(order, account.table, false);
+  }
 
   async function guarded(action: () => Promise<void>, fallback: string) {
     setError('');
@@ -114,6 +138,7 @@ export default function OrdersScreen() {
             { href: '/(tabs)/(orders)/caja', title: t("Caja"), detail: t("Abrir, entradas y retiros, corte") },
             { href: '/(tabs)/(orders)/mesas', title: t("Mesas y QR"), detail: t("Crear mesas y compartir su QR") },
             { href: '/(tabs)/(orders)/para-llevar', title: t("Para llevar y a domicilio"), detail: ordering?.takeaway || ordering?.delivery ? t("Activados") : t("Desactivados") },
+            { href: '/(tabs)/(orders)/impresora', title: t("Impresora"), detail: printSettings.printer ? (printSettings.autoPrint ? t("Imprime al aceptar") : printSettings.printer.name) : t("Sin conectar") },
           ] as const).map((entry, index) => (
             <Pressable
               key={entry.href}
@@ -121,11 +146,22 @@ export default function OrdersScreen() {
               onPress={() => router.push(entry.href)}
               style={({ pressed }) => ({ minHeight: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: index ? 1 : 0, borderTopColor: theme.border, opacity: pressed ? 0.75 : 1 })}
             >
-              <Text style={{ flex: 1, color: theme.text, fontSize: 16, fontWeight: '800' }}>{entry.title}</Text>
-              <Text numberOfLines={1} style={{ flexShrink: 1, color: theme.muted, fontSize: 14 }}>{entry.detail}</Text>
+              <Text style={{ flexShrink: 0, maxWidth: '62%', color: theme.text, fontSize: 16, fontWeight: '800' }}>{entry.title}</Text>
+              <Text numberOfLines={1} style={{ flex: 1, textAlign: 'right', color: theme.muted, fontSize: 14 }}>{entry.detail}</Text>
               <ChevronRightIcon color={theme.muted} size={12} />
             </Pressable>
           ))}
+        </View>
+      ) : null}
+
+      {printProblem ? (
+        <View accessibilityRole="alert" style={{ ...cardStyle(theme, 20), padding: 16, gap: 10, borderWidth: 1.5, borderColor: theme.danger }}>
+          <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{t("La comanda de {{place}} no se imprimió", { place: placeName(printProblem.place) })}</Text>
+          <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20 }}>{t("Revisa que la impresora esté prendida, con papel y cerca del teléfono.")}</Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}><Button onPress={retryPrint}>{t("Reintentar")}</Button></View>
+            <View style={{ flex: 1 }}><Button variant="secondary" onPress={dismissPrintProblem}>{t("Cerrar")}</Button></View>
+          </View>
         </View>
       ) : null}
 
@@ -217,6 +253,8 @@ export default function OrdersScreen() {
               onAdvance={(status) => guarded(() => setStatus(order.id, status), t("No fue posible actualizar el pedido."))}
               onReject={() => reject(order)}
               onRemoveItem={(item) => guarded(() => cancelItem(order.id, item.id), t("No fue posible cancelar el producto."))}
+              // Si se imprime al aceptar, lo que se pide a mano es una reimpresión.
+              onPrint={printSettings.printer ? () => printTicket(order, account.table, printSettings.autoPrint) : undefined}
             />
           ))}
         </View>

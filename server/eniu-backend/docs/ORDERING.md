@@ -228,6 +228,11 @@ comanda por estación, o sólo algunas (la barra imprime bebidas; la cocina,
 platillos). `GET /stations` da la lista para elegir, sin repetir ni distinguir
 mayúsculas; la cocina siempre existe y no viene en ella.
 
+La app imprime la misma comanda en una térmica de 58 mm por Bluetooth (BLE),
+con los mismos ajustes, guardados en el teléfono (`features/printing` en
+`mobile/eniu-mobile`). Toma el evento "pedido aceptado" de la consulta en
+vivo: imprime con la app abierta, lo haya aceptado quien sea.
+
 ## Estadísticas
 
 `GET /api/businesses/<id>/orders/stats` (código: `app/modules/ordering/stats.py`,

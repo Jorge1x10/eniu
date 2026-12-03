@@ -80,9 +80,21 @@
         }
       ],
       [
+        "react-native-ble-manager",
+        {
+          "isBleRequired": false,
+          "neverForLocation": true,
+          "companionDeviceEnabled": false,
+          "bluetoothAlwaysPermission": "Eniu usa Bluetooth para imprimir las comandas en tu impresora térmica."
+        }
+      ],
+      [
         "expo-localization",
         {
-          "supportedLocales": ["es", "en"]
+          "supportedLocales": [
+            "es",
+            "en"
+          ]
         }
       ]
     ],

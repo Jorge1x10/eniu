@@ -1,6 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "Eniu",
-    "NSPhotoLibraryUsageDescription": "Eniu necesita acceso a tus fotos para que puedas subir las imágenes de tus productos."
+    "NSPhotoLibraryUsageDescription": "Eniu necesita acceso a tus fotos para que puedas subir las imágenes de tus productos.",
+    "NSBluetoothAlwaysUsageDescription": "Eniu usa Bluetooth para imprimir las comandas en tu impresora térmica."
   }
 }
