@@ -22,6 +22,7 @@ import { usePlan } from '@/features/auth/use-plan';
 import { useBusiness } from '@/features/business/business-context';
 import { catalogueKeys, listCatalogues } from '@/features/catalogues/catalogue-api';
 import { useProductQuickActions } from '@/features/catalogues/product-quick-actions';
+import { fetchOrderStats, orderStatsKeys } from '@/features/orders/order-stats';
 import { useOrders } from '@/features/orders/orders-context';
 import { getLastCelebratedMilestone, getMilestoneNotificationsEnabled, nextUncelebratedMilestone, setLastCelebratedMilestone } from '@/features/milestones/milestone-store';
 import { currentLocale } from '@/i18n/formats';
@@ -186,6 +187,15 @@ export default function HomeScreen() {
   const tablesQuery = useQuery({ queryKey: ['tables', selectedBusiness?.id] as const, queryFn: () => api.get<{ tables: DiningTable[] }>(`businesses/${selectedBusiness?.id}/tables`), enabled: Boolean(selectedBusiness) && orders.available });
   // "Con pedidos": el negocio los tiene activos o tiene mesas atendiéndose.
   const withOrders = orders.available && orders.loaded && (Boolean(orders.ordering?.enabled) || orders.accounts.length > 0);
+  // "Pedidos hoy": los aceptados en el día del negocio. Se vuelve a pedir con
+  // cada cambio de las cuentas (aceptar un pedido lo suma).
+  const todayStats = useQuery({
+    queryKey: orderStatsKeys.range(selectedBusiness?.id, 1, selectedBusiness?.timezone),
+    queryFn: () => fetchOrderStats(selectedBusiness!.id, 1, selectedBusiness?.timezone),
+    enabled: Boolean(selectedBusiness) && orders.available,
+  });
+  const refetchToday = todayStats.refetch;
+  useEffect(() => { if (orders.available && orders.loaded) refetchToday(); }, [orders.accounts, orders.available, orders.loaded, refetchToday]);
   const catalogues = useQuery({ queryKey: catalogueKeys.all(selectedBusiness?.id), queryFn: () => listCatalogues(selectedBusiness!.id), enabled: Boolean(selectedBusiness) });
   const selectedCatalogue: Catalogue | undefined = catalogues.data?.catalogues[0];
   // El gratuito lee el resumen de 7 días; el de pago, el informe de 30.
@@ -277,10 +287,8 @@ export default function HomeScreen() {
             <BusinessSwitcher variant="dark" />
             <View style={{ flexDirection: 'row', gap: 16 }}>
               <View style={{ flex: 1 }}>
-                {/* TODO(diseño): el diseño pide "Pedidos hoy", pero el backend sólo
-                    entrega las cuentas abiertas; se muestran los pedidos en curso. */}
-                <Text style={{ color: theme.heroMuted, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' }}>{t("Pedidos en curso")}</Text>
-                <Text style={{ color: theme.heroText, fontSize: 44, lineHeight: 48, fontWeight: '900', letterSpacing: -1.5, fontVariant: ['tabular-nums'] }}>{orders.accounts.reduce((sum, account) => sum + account.orders.filter((order) => order.status !== 'cancelled').length, 0)}</Text>
+                <Text style={{ color: theme.heroMuted, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' }}>{t("Pedidos hoy")}</Text>
+                <Text style={{ color: theme.heroText, fontSize: 44, lineHeight: 48, fontWeight: '900', letterSpacing: -1.5, fontVariant: ['tabular-nums'] }}>{todayStats.data?.summary.orders ?? '—'}</Text>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: theme.heroMuted, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' }}>{t("Cuentas abiertas")}</Text>

@@ -26,7 +26,8 @@ igual que los pedidos.
       pedidos, pedidos por día y por hora (`GET /orders/stats`).
 - [x] "Ventas y lo más pedido" en Analíticas del panel web.
 - [x] "Pedidos hoy" en Inicio (pendiente del rediseño).
-- [ ] La misma sección en la app (con el resto de la app).
+- [x] La misma sección en la app: "Ventas por pedidos" en Analíticas y
+      "Pedidos hoy" en Inicio.
 
 ### 2. Comanda impresa al aceptar
 - [x] Ticket de 80 o 58 mm con la impresión del navegador, a la medida del
@@ -68,7 +69,8 @@ igual que los pedidos.
       es su propia cuenta sin mesa, con los mismos estados, comanda
       "PARA LLEVAR" y cobro al recoger (efectivo o terminal) en la caja.
 - [x] Ajuste "Para llevar y a domicilio" en Pedidos, con el enlace y el QR
-      para compartir; la app móvil los muestra.
+      para compartir; en la app, la misma pantalla en Pedidos (interruptores,
+      costo de envío, mínimo, colonias, enlace y QR de cada menú).
 - [x] **A domicilio** con repartidores propios: colonia (de la lista del
       negocio), dirección y referencias; pago contra entrega (efectivo, con
       cuánto paga, o terminal).
@@ -78,7 +80,8 @@ igual que los pedidos.
       dirección y forma de pago; el cobro arranca con lo que dijo el cliente.
 - [x] Filtro por tipo de pedido (mesas, para llevar, a domicilio) en
       Pedidos, con cuántas cuentas tiene cada uno y aviso de pedidos por
-      aceptar. Sin horario de entrega: el negocio sólo marca el estado.
+      aceptar, en el panel y en la app. Sin horario de entrega: el negocio
+      sólo marca el estado.
 - [ ] Rappi, Uber Eats y DiDi Food: **en pausa** por decisión del negocio.
       Cuando se retome: DiDi tiene portal de desarrolladores con registro
       propio; Rappi da credenciales por su equipo de integraciones; o un
@@ -97,6 +100,10 @@ igual que los pedidos.
   sesiones en la app; filtro de agotados y "Marcar agotado" a un clic en el
   panel (y chip "Agotados" en la app); sonido de pedido nuevo en la app, con
   interruptor en Ajustes.
+- ~~La app al nivel del panel~~: hecho (estadísticas de pedidos, "Pedidos
+  hoy", filtro por tipo de pedido y ajuste de para llevar y a domicilio).
+  Lo que sigue sólo en el panel: imprimir todas las mesas en una hoja y la
+  comanda impresa (en la app llegará con el Bluetooth de 58 mm).
 
 ## Decisiones abiertas
 
