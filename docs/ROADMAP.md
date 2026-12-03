@@ -82,8 +82,10 @@ igual que los pedidos.
 
 ## Pendientes ya identificados
 
-- Notificaciones push (con el panel cerrado y en la app): backend con
-  suscripciones y `expo-notifications` en la app.
+- ~~Notificaciones push~~: hecho en el backend y la app (un aviso por cada
+  pedido nuevo, con la app cerrada; ver `server/eniu-backend/docs/PUSH.md`).
+  Falta cargar las credenciales de Apple y Firebase en expo.dev y hacer un
+  build nuevo.
 - ~~Mesas y QR desde la app~~: hecho (crear una o en rango, ver el QR,
   compartir su enlace, editar, cambiar QR, borrar). Imprimir todos en una
   hoja sigue en el panel web.

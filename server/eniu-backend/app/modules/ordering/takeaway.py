@@ -29,6 +29,7 @@ from sqlalchemy.orm import selectinload
 from app.database.basemodel import utc_now
 from app.database.db import db
 from app.modules.catalogue.model import Catalogue
+from app.modules.push.services import notify_new_order
 from app.shared.i18n import _
 
 from app.modules.catalogue.services import _business_access
@@ -383,6 +384,7 @@ def _place_remote_order(public_slug, device_token, data, channel):
         db.session.flush()
         _touch(business.id, account)
         db.session.commit()
+        notify_new_order(order)
         return {"order": _diner_takeaway_payload(order)}, 201
     except IntegrityError:
         db.session.rollback()

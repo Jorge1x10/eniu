@@ -10,7 +10,9 @@ import { BellIcon, ChevronRightIcon, ClockIcon, GlobeIcon, HelpIcon, MoonIcon, S
 import { useEniuTheme } from '@/constants/eniu-theme';
 import { useScreenTopPadding } from '@/constants/layout';
 import { useAuth } from '@/features/auth/auth-context';
+import { usePlan } from '@/features/auth/use-plan';
 import { useBusiness } from '@/features/business/business-context';
+import { usePushToggle } from '@/features/push/use-push';
 import { getMilestoneNotificationsEnabled, setMilestoneNotificationsEnabled } from '@/features/milestones/milestone-store';
 import { useLanguage } from '@/i18n/language-context';
 
@@ -34,6 +36,8 @@ export default function SettingsScreen() {
   const { user, logout } = useAuth();
   const { selectedBusiness } = useBusiness();
   const { language, changeLanguage, isSaving: isSavingLanguage } = useLanguage();
+  const { limits } = usePlan();
+  const push = usePushToggle();
   const [milestones, setMilestones] = useState(true);
   useEffect(() => { getMilestoneNotificationsEnabled().then(setMilestones); }, []);
 
@@ -124,6 +128,14 @@ export default function SettingsScreen() {
           )}
         />
         <ListRow icon={<MoonIcon color={theme.onYellow} size={18} />} title={t("Apariencia")} value={t("Automática")} />
+        {push.supported && limits.allow_orders ? (
+          <ListRow
+            icon={<BellIcon color={theme.onYellow} size={18} />}
+            title={t("Avisos de pedidos")}
+            subtitle={t("Uno por cada pedido nuevo, aunque la app esté cerrada")}
+            trailing={<EniuSwitch value={push.preference === 'on'} disabled={push.busy || push.preference === undefined} onValueChange={(value) => (value ? push.enable() : push.disable())} accessibilityLabel={t("Avisos de pedidos")} />}
+          />
+        ) : null}
         <ListRow
           icon={<BellIcon color={theme.onYellow} size={18} />}
           title={t("Avisos de logros")}

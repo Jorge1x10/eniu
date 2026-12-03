@@ -119,6 +119,16 @@ _EN = {
     "Un pedido sólo puede avanzar de estado": "An order can only move forward",
     "Uno de los productos del pedido no es válido": "One of the items in the order is not valid",
     "Ya existe una mesa con ese número": "A table with that number already exists",
+    # Avisos push de pedidos nuevos.
+    "El token de notificaciones no es válido": "The notification token is not valid",
+    "La plataforma debe ser ios o android": "The platform must be ios or android",
+    "No fue posible activar los avisos": "We couldn't turn on notifications",
+    "No fue posible desactivar los avisos": "We couldn't turn off notifications",
+    "Avisos desactivados en este teléfono": "Notifications turned off on this phone",
+    "Nuevo pedido a domicilio": "New delivery order",
+    "Nuevo pedido para llevar": "New pickup order",
+    "Nuevo pedido · Mesa {number}": "New order · Table {number}",
+    "Nuevo pedido · Mesa {number} · {name}": "New order · Table {number} · {name}",
 
     # --- Versión de la app ---------------------------------------------------
     "Hay una versión nueva de Eniu. Actualiza la app para seguir usándola.": (

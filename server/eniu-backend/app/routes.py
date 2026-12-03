@@ -12,6 +12,7 @@ from app.modules.billing.routes import billing_bp
 from app.modules.promotion.routes import promotion_bp
 from app.modules.ordering.routes import ordering_bp
 from app.modules.cash.routes import cash_bp
+from app.modules.push.routes import push_bp
 
 def register_routes(app):
     app.register_blueprint(auth_bp)
@@ -28,3 +29,4 @@ def register_routes(app):
     app.register_blueprint(promotion_bp)
     app.register_blueprint(ordering_bp)
     app.register_blueprint(cash_bp)
+    app.register_blueprint(push_bp)

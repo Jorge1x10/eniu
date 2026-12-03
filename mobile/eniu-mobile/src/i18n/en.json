@@ -992,5 +992,16 @@
   "¿Cambiar el QR de {{table}}?": "Change the QR code of {{table}}?",
   "¿Eliminar {{table}}?": "Delete {{table}}?",
   "No se creó ninguna mesa: ya existían {{numbers}}.": "No table was created: {{numbers}} already existed.",
-  "Se creó 1 mesa. Ya existían: {{numbers}}.": "1 table was created. Already existed: {{numbers}}."
+  "Se creó 1 mesa. Ya existían: {{numbers}}.": "1 table was created. Already existed: {{numbers}}.",
+  "Abrir ajustes": "Open settings",
+  "Activar avisos": "Turn on notifications",
+  "Actívalos para Eniu en los ajustes del teléfono y vuelve a intentarlo.": "Turn them on for Eniu in your phone settings and try again.",
+  "Avisos de pedidos": "Order notifications",
+  "Los avisos están bloqueados": "Notifications are blocked",
+  "No pudimos activar los avisos": "We couldn't turn on notifications",
+  "Pedidos nuevos": "New orders",
+  "Recibe un aviso con cada pedido": "Get notified of every order",
+  "Revisa tu conexión e inténtalo de nuevo.": "Check your connection and try again.",
+  "Te avisamos en el teléfono aunque la app esté cerrada o la pantalla bloqueada.": "We'll notify your phone even when the app is closed or the screen is locked.",
+  "Uno por cada pedido nuevo, aunque la app esté cerrada": "One for every new order, even with the app closed"
 }
