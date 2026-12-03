@@ -101,7 +101,10 @@ equipo.
       Actions.
 - [ ] Probarlo en un equipo real con la térmica (y medir memoria).
 - [ ] Firmar el instalador (sin firma, Windows muestra SmartScreen).
-- [ ] Actualizaciones automáticas (plugin updater de Tauri).
+- [x] Actualizaciones automáticas (plugin updater de Tauri): aviso con
+      "Actualizar y reiniciar" (nunca solo), firma verificada, publicación
+      con el workflow "Publicar escritorio" en GitHub Releases. Llave
+      pública `B15BEF7DF3672803` en el programa.
 - [ ] Acceso con Google desde el programa (hoy sólo con correo).
 - [ ] Datos del punto de venta en el equipo (SQLite) y la señal al servidor
       para recibir pedidos sólo con el programa abierto.

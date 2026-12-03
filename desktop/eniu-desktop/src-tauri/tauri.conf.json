@@ -26,7 +26,9 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "category": "Business",
     "shortDescription": "Eniu: menú, pedidos, cocina y caja",
     "copyright": "Eniu",
@@ -38,11 +40,28 @@
       "icons/icon.ico"
     ],
     "windows": {
-      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["Spanish", "English"],
+        "languages": [
+          "Spanish",
+          "English"
+        ],
         "displayLanguageSelector": false
+      }
+    },
+    "createUpdaterArtifacts": false
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEIxNUJFRjdERjM2NzI4MDMKUldRREtHZnpmZTlic1daVzEwWXMzYzVQUTl2VjFJU3NWYXVZZGI1RWpkRE9UWU5yQkdtbkw3eFAK",
+      "endpoints": [
+        "https://github.com/Jorge1x10/eniu/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
       }
     }
   }

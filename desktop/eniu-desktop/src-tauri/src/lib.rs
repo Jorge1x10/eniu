@@ -43,11 +43,31 @@ fn open_outside(url: &Url) {
     }
 }
 
+/// La llave pública con la que se firman las actualizaciones, si el programa la trae.
+fn updater_pubkey(config: &tauri::Config) -> Option<String> {
+    config
+        .plugins
+        .0
+        .get("updater")
+        .and_then(|updater| updater.get("pubkey"))
+        .and_then(|key| key.as_str())
+        .map(str::trim)
+        .filter(|key| !key.is_empty())
+        .map(str::to_string)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![list_printers, print_raw])
         .setup(|app| {
+            // Actualizaciones sólo con la llave pública puesta: un build sin
+            // ella (desarrollo, pruebas) no busca ni instala nada.
+            #[cfg(desktop)]
+            if updater_pubkey(app.config()).is_some() {
+                app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+            }
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Eniu")
                 .inner_size(1280.0, 760.0)
@@ -74,6 +94,16 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sin_llave_publica_no_hay_actualizaciones() {
+        let mut config: tauri::Config = serde_json::from_value(serde_json::json!({ "identifier": "app.eniu.test" })).unwrap();
+        assert_eq!(updater_pubkey(&config), None);
+        config.plugins.0.insert("updater".into(), serde_json::json!({ "pubkey": "  ", "endpoints": [] }));
+        assert_eq!(updater_pubkey(&config), None);
+        config.plugins.0.insert("updater".into(), serde_json::json!({ "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ=", "endpoints": [] }));
+        assert_eq!(updater_pubkey(&config).as_deref(), Some("dW50cnVzdGVkIGNvbW1lbnQ="));
+    }
 
     #[test]
     fn distingue_el_panel_de_los_enlaces_de_fuera() {

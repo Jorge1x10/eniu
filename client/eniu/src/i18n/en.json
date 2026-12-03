@@ -1139,5 +1139,13 @@
   "Buscando impresoras…": "Looking for printers…",
   "Con una impresora elegida, la comanda sale directo, sin preguntar.": "With a printer selected, tickets print directly without asking.",
   "No hay impresoras instaladas en este equipo.": "There are no printers installed on this computer.",
-  "Funciona con cualquier impresora de tickets instalada en Windows (USB, red o Bluetooth).": "Works with any receipt printer installed in Windows (USB, network or Bluetooth)."
+  "Funciona con cualquier impresora de tickets instalada en Windows (USB, red o Bluetooth).": "Works with any receipt printer installed in Windows (USB, network or Bluetooth).",
+  "Hay una versión nueva de Eniu": "A new version of Eniu is available",
+  "Descargando…": "Downloading…",
+  "Descargando… {{percent}}%": "Downloading… {{percent}}%",
+  "Versión {{version}}. Tarda un minuto y el programa se reinicia: hazlo cuando no haya pedidos en curso.": "Version {{version}}. It takes a minute and the app restarts: do it when there are no orders in progress.",
+  "No se pudo actualizar. Revisa el internet e inténtalo otra vez.": "Couldn't update. Check the internet connection and try again.",
+  "Más tarde": "Later",
+  "Descarga de la actualización": "Update download",
+  "Actualizar y reiniciar": "Update and restart"
 }
