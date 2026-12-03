@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Printer, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { isDesktop, listPrinters } from "../../../desktop/desktop";
 import AccessibleModal from "../../Catalogue/components/AccessibleModal";
 import { PAPER_WIDTHS, loadPrintSettings, savePrintSettings } from "../printing/printSettings";
 import { printOrderTicket } from "../printing/printTicket";
@@ -34,6 +35,25 @@ export default function PrintSettingsDialog({ businessId, businessName, onClose,
   const { stations: listStations } = useOrderingService(businessId);
   // Las estaciones de las categorías del negocio; la cocina siempre existe.
   const [stations, setStations] = useState([]);
+  // En el programa de escritorio: las impresoras instaladas, para mandar directo.
+  const desktop = isDesktop();
+  const [printers, setPrinters] = useState(null);
+  const [testResult, setTestResult] = useState("");
+
+  useEffect(() => {
+    if (!desktop) return undefined;
+    let active = true;
+    listPrinters().then((list) => { if (active) setPrinters(list); }, () => { if (active) setPrinters([]); });
+    return () => { active = false; };
+  }, [desktop]);
+
+  async function printTest() {
+    setTestResult("");
+    const result = await printOrderTicket({ order: sampleOrder(t, stations), table: { number: 1, name: null }, businessName, manual: true });
+    if (settings.directPrinter && result?.includes("dialog")) {
+      setTestResult(t("No se pudo imprimir directo en {{printer}}: revisa que esté prendida y con papel. Salió con el diálogo de impresión.", { printer: settings.directPrinter }));
+    }
+  }
 
   useEffect(() => {
     if (!businessId) return undefined;
@@ -90,6 +110,30 @@ export default function PrintSettingsDialog({ businessId, businessName, onClose,
           </span>
         </button>
 
+        {desktop && (
+          <div className="mt-5">
+            <label htmlFor="direct-printer" className="text-sm font-bold">{t("Impresora de este equipo")}</label>
+            <select
+              id="direct-printer"
+              value={settings.directPrinter ?? ""}
+              onChange={(event) => update({ directPrinter: event.target.value || null })}
+              disabled={printers === null}
+              className="mt-2 min-h-12 w-full cursor-pointer rounded-xl border-2 border-eniu-warm bg-eniu-surface px-3 font-semibold"
+            >
+              <option value="">{t("Preguntar con el diálogo de impresión")}</option>
+              {(printers || []).map((printer) => (
+                <option key={printer.name} value={printer.name}>{printer.is_default ? t("{{name}} (predeterminada)", { name: printer.name }) : printer.name}</option>
+              ))}
+              {settings.directPrinter && printers && !printers.some((printer) => printer.name === settings.directPrinter) && (
+                <option value={settings.directPrinter}>{t("{{name}} (no encontrada)", { name: settings.directPrinter })}</option>
+              )}
+            </select>
+            <p className="mt-1 text-xs text-eniu-muted">
+              {printers === null ? t("Buscando impresoras…") : printers.length ? t("Con una impresora elegida, la comanda sale directo, sin preguntar.") : t("No hay impresoras instaladas en este equipo.")}
+            </p>
+          </div>
+        )}
+
         <fieldset className="mt-5">
           <legend className="text-sm font-bold">{t("Ancho del papel")}</legend>
           <div className="mt-2 grid grid-cols-2 gap-2">
@@ -137,17 +181,25 @@ export default function PrintSettingsDialog({ businessId, businessName, onClose,
 
         <button
           type="button"
-          onClick={() => printOrderTicket({ order: sampleOrder(t, stations), table: { number: 1, name: null }, businessName, manual: true })}
+          onClick={printTest}
           className="mt-5 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-eniu-hero font-extrabold text-eniu-cream hover:bg-eniu-hero-hover"
         >
           <Printer size={18} aria-hidden="true" /> {t("Imprimir una prueba")}
         </button>
 
-        <p className="mt-4 rounded-xl bg-eniu-surface-alt p-3 text-xs leading-5 text-eniu-muted">
-          {t("Para que imprima sin preguntar cada vez: elige la impresora de tickets como predeterminada y abre Chrome con la opción")}{" "}
-          <code className="whitespace-nowrap font-mono font-bold text-eniu-text">--kiosk-printing</code>.{" "}
-          {t("Funciona con cualquier impresora de tickets instalada en el equipo (USB o de red).")}
-        </p>
+        {testResult && <p role="alert" className="mt-3 text-sm font-semibold text-eniu-danger">{testResult}</p>}
+
+        {desktop ? (
+          <p className="mt-4 rounded-xl bg-eniu-surface-alt p-3 text-xs leading-5 text-eniu-muted">
+            {t("Funciona con cualquier impresora de tickets instalada en Windows (USB, red o Bluetooth).")}
+          </p>
+        ) : (
+          <p className="mt-4 rounded-xl bg-eniu-surface-alt p-3 text-xs leading-5 text-eniu-muted">
+            {t("Para que imprima sin preguntar cada vez: elige la impresora de tickets como predeterminada y abre Chrome con la opción")}{" "}
+            <code className="whitespace-nowrap font-mono font-bold text-eniu-text">--kiosk-printing</code>.{" "}
+            {t("Funciona con cualquier impresora de tickets instalada en el equipo (USB o de red).")}
+          </p>
+        )}
       </div>
     </AccessibleModal>
   );

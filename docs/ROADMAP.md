@@ -90,6 +90,22 @@ igual que los pedidos.
       propio; Rappi da credenciales por su equipo de integraciones; o un
       agregador (Deliverect, GetOrder).
 
+### 5. Programa de escritorio (Tauri)
+Para equipos con Windows 10 y 4 GB de RAM. Primero el mismo panel con el
+backend de siempre; después, la opción de guardar el punto de venta en el
+equipo.
+- [x] Prototipo (`desktop/eniu-desktop`): el panel empaquetado, impresión
+      directa en la térmica instalada en Windows (sin diálogo, ESC/POS en
+      crudo por winspool) con la impresión al aceptar y las estaciones de
+      siempre; enlaces de fuera en el navegador; instalador en GitHub
+      Actions.
+- [ ] Probarlo en un equipo real con la térmica (y medir memoria).
+- [ ] Firmar el instalador (sin firma, Windows muestra SmartScreen).
+- [ ] Actualizaciones automáticas (plugin updater de Tauri).
+- [ ] Acceso con Google desde el programa (hoy sólo con correo).
+- [ ] Datos del punto de venta en el equipo (SQLite) y la señal al servidor
+      para recibir pedidos sólo con el programa abierto.
+
 ## Pendientes ya identificados
 
 - ~~Notificaciones push~~: hecho en el backend y la app (un aviso por cada

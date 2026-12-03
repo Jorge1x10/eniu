@@ -76,15 +76,35 @@ export function printHtml(html) {
  * nada, imprime el pedido completo: quien lo pide a mano lo quiere ver.
  */
 export async function printOrderTicket({ order, table, businessName, reprint = false, currency = "MXN", manual = false }) {
-  const [{ buildTicketHtml }, { loadPrintSettings }, { ticketsForDevice }] = await Promise.all([
-    import("./ticket"), import("./printSettings"), import("./stations"),
+  const [{ buildTicketHtml, buildTicketBlocks }, { loadPrintSettings }, { ticketsForDevice }, desktop] = await Promise.all([
+    import("./ticket"), import("./printSettings"), import("./stations"), import("../../../desktop/desktop"),
   ]);
   const settings = loadPrintSettings();
   let tickets = ticketsForDevice(order, settings);
   if (!tickets.length && manual) tickets = ticketsForDevice(order);
-  return Promise.all(tickets.map((ticket) => printHtml(buildTicketHtml({
+  const jobs = tickets.map((ticket) => ({
     order: { ...order, items: ticket.items },
     station: ticket.all ? null : (ticket.station ?? ""),
     table, businessName, paper: settings.paper, reprint, currency,
-  }))));
+  }));
+  // Programa de escritorio con impresora elegida: directo, sin diálogo. Si la
+  // impresora falla (apagada, sin papel), sale con el diálogo para no perder
+  // la comanda.
+  if (desktop.isDesktop() && settings.directPrinter) {
+    const { encode, columnsFor } = await import("./escpos");
+    return Promise.all(jobs.map((job) => printDirect(
+      () => desktop.printRaw(settings.directPrinter, encode(buildTicketBlocks(job), { columns: columnsFor(settings.paper) })),
+      () => printHtml(buildTicketHtml(job)),
+    )));
+  }
+  return Promise.all(jobs.map((job) => printHtml(buildTicketHtml(job))));
+}
+
+let directQueue = Promise.resolve();
+
+/** En fila, como las del diálogo: dos comandas a la vez no se mezclan en el papel. */
+function printDirect(send, fallback) {
+  const job = directQueue.then(send).then(() => "direct", async () => { await fallback(); return "dialog"; });
+  directQueue = job.catch(() => {});
+  return job;
 }

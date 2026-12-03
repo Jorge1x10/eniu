@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "La ventana del panel: lo básico de Tauri. Los comandos de impresión son de la app y no necesitan permiso aparte.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

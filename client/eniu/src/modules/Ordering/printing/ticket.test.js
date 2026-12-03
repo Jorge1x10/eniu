@@ -64,7 +64,12 @@ describe("la comanda", () => {
 describe("ajustes de impresión", () => {
   it("son por dispositivo y empiezan sin imprimir solo, en 80 mm", () => {
     localStorage.clear();
-    expect(loadPrintSettings()).toEqual({ autoPrint: false, paper: "80", stations: null, split: false });
+    expect(loadPrintSettings()).toEqual({ autoPrint: false, paper: "80", stations: null, split: false, directPrinter: null });
+    savePrintSettings({ directPrinter: "  " });
+    expect(loadPrintSettings().directPrinter).toBeNull();
+    savePrintSettings({ directPrinter: "EPSON TM-T20" });
+    expect(loadPrintSettings().directPrinter).toBe("EPSON TM-T20");
+    savePrintSettings({ directPrinter: null });
     savePrintSettings({ autoPrint: true, paper: "58" });
     expect(loadPrintSettings()).toMatchObject({ autoPrint: true, paper: "58" });
     savePrintSettings({ paper: "33" });
