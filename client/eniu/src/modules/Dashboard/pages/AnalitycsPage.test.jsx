@@ -47,9 +47,10 @@ describe("AnalitycsPage", () => {
     expect(await screen.findByText("Aumentó 20% respecto al periodo anterior")).toBeInTheDocument();
     expect(within(screen.getByText("Visitas al menú").closest("article")).getByText("12")).toBeInTheDocument();
     expect(screen.getByText("El informe completo viene con Esencial")).toBeInTheDocument();
-    // Las ventas también salen para el gratuito, limitadas a 7 días.
-    expect(screen.getByRole("region", { name: "Ventas y lo más pedido" })).toHaveAttribute("data-full", "false");
-    expect(screen.getByRole("link", { name: /Incluido en Esencial/ })).toBeInTheDocument();
+    // Lo gratis es el menú: las estadísticas de pedidos son de pago.
+    expect(screen.getByRole("heading", { name: "Las estadísticas de pedidos vienen con Esencial" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Ventas y lo más pedido" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /Incluido en Esencial/ }).length).toBeGreaterThan(0);
     // El periodo lo fija el backend: sólo se manda la zona del negocio.
     expect(mocks.getSummary).toHaveBeenCalledWith("Europe/Madrid", expect.anything());
     expect(mocks.getAnalytics).not.toHaveBeenCalled();

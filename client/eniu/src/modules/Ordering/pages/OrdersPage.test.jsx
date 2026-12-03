@@ -10,14 +10,12 @@ import { LIVE_POLL_MS } from "../hooks/useLiveOrders";
 const mocks = vi.hoisted(() => ({
   service: {},
   cash: {},
-  plan: { limits: {} },
   playSound: vi.fn(),
 }));
 
 vi.mock("../../Business/services/useBusiness", () => ({
   useBusiness: () => ({ selectedBusiness: { id: "business-1", name: "Café Luna", currency: "MXN" }, isLoadingBusinesses: false }),
 }));
-vi.mock("../../auth/hooks/usePlan", () => ({ usePlan: () => mocks.plan }));
 vi.mock("../services/orderingService", async (importOriginal) => ({
   ...(await importOriginal()),
   useOrderingService: () => mocks.service,
@@ -76,7 +74,6 @@ describe("OrdersPage", () => {
   beforeEach(() => {
     mocks.playSound.mockReset();
     localStorage.clear();
-    mocks.plan = { limits: {} };
     mocks.service = {
       live: vi.fn(),
       setOrdering: vi.fn(async () => ({ ok: true })),
@@ -202,15 +199,8 @@ describe("OrdersPage", () => {
   it("explica que el plan no incluye pedidos y no ofrece activarlos", async () => {
     mocks.service.live.mockResolvedValue(snapshot([], 1, { enabled: false, reason: "plan" }));
     renderPage();
-    expect(await screen.findByText(/Tu plan actual no incluye pedidos desde la mesa/)).toBeInTheDocument();
+    expect(await screen.findByText(/Pedidos, mesas y caja vienen con Esencial/)).toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
-  });
-
-  it("avisa hasta cuándo dura la prueba gratuita", async () => {
-    mocks.plan = { limits: { orders_free_until: "2027-03-31" } };
-    mocks.service.live.mockResolvedValue(snapshot([]));
-    renderPage();
-    expect(await screen.findByText(/Los pedidos son gratis hasta el 31 de marzo de 2027/)).toBeInTheDocument();
   });
 
   it("pausa los pedidos con el interruptor", async () => {

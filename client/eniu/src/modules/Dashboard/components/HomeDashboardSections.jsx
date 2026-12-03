@@ -58,7 +58,7 @@ export function PendingOrdersCard({ accounts, ordering, onAccept }) {
       </div>
 
       {ordering?.reason === "plan" ? (
-        <p className="mt-4 text-[15px] text-eniu-hero-muted">{t("Tu plan actual no incluye pedidos desde la mesa. El menú se sigue viendo, pero nadie puede pedir.")}</p>
+        <p className="mt-4 text-[15px] text-eniu-hero-muted">{t("Pedidos, mesas y caja vienen con Esencial. Tu menú se sigue viendo, pero nadie puede pedir.")}</p>
       ) : visible.length === 0 ? (
         <p className="mt-4 text-[15px] text-eniu-hero-muted">{t("Todo al día. Los pedidos nuevos aparecen aquí con un sonido.")}</p>
       ) : (

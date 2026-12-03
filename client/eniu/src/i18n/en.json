@@ -665,7 +665,6 @@
   "La mesa se eliminó.": "The table was deleted.",
   "Listo": "Ready",
   "Listos": "Ready",
-  "Los pedidos son gratis hasta el {{date}}.": "Ordering is free until {{date}}.",
   "Menú que abre el QR": "Menu the QR code opens",
   "Mesa activa (su QR funciona)": "Active table (its QR code works)",
   "Mesa {{number}}": "Table {{number}}",
@@ -704,7 +703,6 @@
   "Sonido activado": "Sound on",
   "Su QR dejará de funcionar. Esta acción no se puede deshacer.": "Its QR code will stop working. This can't be undone.",
   "Todavía no tienes mesas": "You don't have any tables yet",
-  "Tu plan actual no incluye pedidos desde la mesa. El menú se sigue viendo, pero nadie puede pedir.": "Your current plan doesn't include table ordering. The menu is still visible, but no one can order.",
   "Una mesa": "One table",
   "Varias mesas": "Several tables",
   "Ver mesas y QR": "See tables and QR codes",
@@ -1106,5 +1104,13 @@
   "Aparecerán aquí en cuanto llegue uno.": "They will show up here as soon as one arrives.",
   "Ver todos los pedidos": "See all orders",
   "No hay pedidos para llevar abiertos": "No open pickup orders",
-  "No hay pedidos a domicilio abiertos": "No open delivery orders"
+  "No hay pedidos a domicilio abiertos": "No open delivery orders",
+  "La caja viene con Esencial": "The cash register comes with Essential",
+  "Abre la caja con fondo, cobra con varios métodos y propina, registra entradas y retiros y haz el corte del turno.": "Open the register with a float, take payments with several methods and tips, record cash in and out, and close out the shift.",
+  "Tu plan ya no incluye la caja. Cobra lo pendiente y haz el corte; después no podrás abrirla de nuevo.": "Your plan no longer includes the cash register. Collect what is pending and close out; you won’t be able to open it again afterwards.",
+  "Las mesas vienen con Esencial": "Tables come with Essential",
+  "Cada mesa tiene su QR para que tus clientes pidan desde su celular; los pedidos llegan a Pedidos y se cobran en la Caja.": "Each table has its own QR so your customers can order from their phone; orders arrive in Orders and are paid at the Cash register.",
+  "Pedidos, mesas y caja vienen con Esencial. Tu menú se sigue viendo, pero nadie puede pedir.": "Orders, tables and the cash register come with Essential. Your menu is still visible, but no one can order.",
+  "Las estadísticas de pedidos vienen con Esencial": "Order statistics come with Essential",
+  "Lo más pedido, cuánto vendes y tu ticket promedio, con los pedidos que recibes desde el menú.": "Your best sellers, how much you sell and your average ticket, from the orders you receive through your menu."
 }

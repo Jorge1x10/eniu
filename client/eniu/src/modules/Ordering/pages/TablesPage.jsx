@@ -3,6 +3,9 @@ import { Armchair, Download, Pencil, Plus, Printer, RefreshCw, RotateCcw, Trash2
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 
+import PaidFeatureCard from "../../auth/components/PaidFeatureCard";
+import PlanBadge from "../../auth/components/PlanBadge";
+import { usePlan } from "../../auth/hooks/usePlan";
 import { useBusiness } from "../../Business/services/useBusiness";
 import { useCatalogueService } from "../../Catalogue/services/catalogueService";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -39,6 +42,9 @@ function TablesManager({ business }) {
   const [isCreating, setIsCreating] = useState(false);
   const [confirming, setConfirming] = useState(null);
   const [isPrinting, setIsPrinting] = useState(false);
+  // Mesas y QR son de pago. Sin plan se ven y se borran las que ya había
+  // (una suscripción que venció), pero no se crean ni se editan.
+  const locked = !usePlan().limits.allow_orders;
 
   const load = useCallback(async (signal) => {
     setIsLoading(true);
@@ -120,9 +126,10 @@ function TablesManager({ business }) {
           <button type="button" onClick={printAll} disabled={!printable.length || isPrinting} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-[#E9DDB7] bg-white px-4 font-semibold hover:bg-[#FFF8DE] disabled:cursor-not-allowed disabled:opacity-50">
             <Printer size={17} aria-hidden="true" /> {t("Imprimir QR")}
           </button>
-          <button type="button" onClick={() => setIsCreating(true)} disabled={isLoading || !catalogues.length} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#FFE05A] px-5 font-semibold hover:bg-[#E8C93D] disabled:cursor-not-allowed disabled:opacity-50">
+          {locked && tables.length > 0 && <PlanBadge />}
+          {!locked && <button type="button" onClick={() => setIsCreating(true)} disabled={isLoading || !catalogues.length} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#FFE05A] px-5 font-semibold hover:bg-[#E8C93D] disabled:cursor-not-allowed disabled:opacity-50">
             <Plus size={18} aria-hidden="true" /> {t("Agregar mesas")}
-          </button>
+          </button>}
         </div>
       </header>
 
@@ -138,6 +145,11 @@ function TablesManager({ business }) {
           <p role="alert" className="font-semibold">{loadError}</p>
           <button type="button" onClick={() => load()} className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#2A2A2A] px-4 py-2.5 font-semibold text-white"><RefreshCw size={17} /> {t("Reintentar")}</button>
         </div>
+      ) : locked && !tables.length ? (
+        <PaidFeatureCard
+          title={t("Las mesas vienen con Esencial")}
+          description={t("Cada mesa tiene su QR para que tus clientes pidan desde su celular; los pedidos llegan a Pedidos y se cobran en la Caja.")}
+        />
       ) : !catalogues.length ? (
         <EmptyTables
           title={t("Primero crea un menú")}
@@ -177,8 +189,8 @@ function TablesManager({ business }) {
                   <Download size={15} aria-hidden="true" /> {t("Descargar QR")}
                 </button>
                 <div className="flex justify-end gap-2">
-                  <IconButton label={t("Editar {{table}}", { table: tableLabel(table) })} onClick={() => setEditing(table)}><Pencil size={16} aria-hidden="true" /></IconButton>
-                  <IconButton label={t("Cambiar el QR de {{table}}", { table: tableLabel(table) })} onClick={() => setConfirming({ kind: "regenerate", table })}><RotateCcw size={16} aria-hidden="true" /></IconButton>
+                  {!locked && <IconButton label={t("Editar {{table}}", { table: tableLabel(table) })} onClick={() => setEditing(table)}><Pencil size={16} aria-hidden="true" /></IconButton>}
+                  {!locked && <IconButton label={t("Cambiar el QR de {{table}}", { table: tableLabel(table) })} onClick={() => setConfirming({ kind: "regenerate", table })}><RotateCcw size={16} aria-hidden="true" /></IconButton>}
                   <IconButton label={t("Eliminar {{table}}", { table: tableLabel(table) })} danger onClick={() => setConfirming({ kind: "delete", table })}><Trash2 size={16} aria-hidden="true" /></IconButton>
                 </div>
               </div>

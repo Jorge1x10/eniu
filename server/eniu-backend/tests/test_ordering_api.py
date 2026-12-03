@@ -500,68 +500,6 @@ class BusinessOrderFlowTestCase(OrderingTestCase):
         self.assertEqual(self.live()["ordering"], {"enabled": False, "reason": "paused", "takeaway": False, "delivery": False})
 
 
-class FreeTrialTestCase(OrderingTestCase):
-    """Los pedidos son de pago; el gratuito sólo los tiene durante la prueba."""
-
-    paid_owner = False
-
-    def set_trial(self, value):
-        self.app.config["ORDERS_FREE_PLAN_UNTIL"] = value
-
-    def tearDown(self):
-        self.app.config["ORDERS_FREE_PLAN_UNTIL"] = ""
-        super().tearDown()
-
-    def me(self):
-        return self.client.get("/api/auth/me", headers=self.auth()).json["user"]["plan"]["limits"]
-
-    def test_without_a_trial_the_free_plan_cannot_take_orders(self):
-        self.set_trial("")
-        token = self.qr_token(self.create_table())
-        self.assertFalse(self.client.get(f"/api/public/tables/{token}").json["ordering"]["enabled"])
-        self.assertEqual(self.order(token, [self.line("Latte")]).json["code"], "ordering_disabled")
-        refused = self.client.patch(self.business_url("/ordering"), json={"enabled": True}, headers=self.auth())
-        self.assertEqual(refused.status_code, 403)
-        self.assertEqual(refused.json["code"], "plan_limit")
-        self.assertEqual(self.live()["ordering"], {"enabled": False, "reason": "plan", "takeaway": False, "delivery": False})
-        self.assertFalse(self.me()["allow_orders"])
-        self.assertIsNone(self.me()["orders_free_until"])
-
-    def test_during_the_trial_the_free_plan_takes_orders(self):
-        self.set_trial("2999-12-31")
-        token = self.qr_token(self.create_table())
-        self.assertEqual(self.order(token, [self.line("Latte")]).status_code, 201)
-        self.assertTrue(self.me()["allow_orders"])
-        self.assertEqual(self.me()["orders_free_until"], "2999-12-31")
-
-    def test_when_the_trial_ends_open_bills_can_still_be_finished(self):
-        self.set_trial("2999-12-31")
-        token = self.qr_token(self.create_table())
-        self.order(token, [self.line("Latte")], key="antes-del-fin")
-        account = self.live()["accounts"][0]
-
-        self.set_trial("2000-01-01")
-        self.assertEqual(self.order(token, [self.line("Latte")], key="despues-fin").json["code"], "ordering_disabled")
-        # Lo que ya estaba en curso se atiende y se cobra con normalidad.
-        self.assertEqual(self.set_status(account["orders"][0]["id"], "ready").status_code, 200)
-        closed = self.client.post(self.business_url(f"/accounts/{account['id']}/close"), headers=self.auth())
-        self.assertEqual(closed.status_code, 200)
-
-    def test_an_unreadable_date_never_gives_the_feature_away(self):
-        self.set_trial("31/12/2999")
-        token = self.qr_token(self.create_table())
-        self.assertFalse(self.client.get(f"/api/public/tables/{token}").json["ordering"]["enabled"])
-
-    def test_paid_plans_do_not_depend_on_the_trial(self):
-        self.set_trial("2000-01-01")
-        with self.app.app_context():
-            grant_plan(User.query.filter_by(email="owner@example.com").first().id)
-        token = self.qr_token(self.create_table())
-        self.assertEqual(self.order(token, [self.line("Latte")]).status_code, 201)
-        self.assertTrue(self.me()["allow_orders"])
-        self.assertIsNone(self.me()["orders_free_until"])
-
-
 class OneOpenBillPerTableTestCase(OrderingTestCase):
     def test_the_database_refuses_a_second_open_bill(self):
         table = self.create_table()

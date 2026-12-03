@@ -54,11 +54,13 @@ from .services import (
     _ordering_enabled,
     _orderable_products,
     _parse_order,
+    _plan_allows_orders,
     _touch,
     account_total,
     delivery_payload,
     device_hash,
     order_payload,
+    plan_required,
     valid_device_token,
 )
 
@@ -164,6 +166,8 @@ def set_delivery(owner_id, business_id, data):
             return error
         if "enabled" in data and not isinstance(data["enabled"], bool):
             raise OrderingError(_("{field} debe ser verdadero o falso", field="enabled"))
+        if data.get("enabled") and not _plan_allows_orders(business):
+            return plan_required()
         if "fee" in data:
             business.delivery_fee = _parse_amount(data["fee"], "fee")
         if "min_order" in data:

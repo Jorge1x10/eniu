@@ -807,10 +807,8 @@
   "En pausa": "Paused",
   "No fue posible actualizar los pedidos.": "We couldn't update ordering.",
   "Recibir pedidos": "Take orders",
-  "Tu plan actual no incluye pedidos desde la mesa": "Your current plan doesn't include table ordering",
   "Tus clientes siguen viendo el menú, pero no pueden pedir desde la mesa.": "Your customers still see the menu, but they can't order from the table.",
   "En pausa: tus clientes ven el menú, pero no pueden pedir.": "Paused: your customers see the menu, but they can't order.",
-  "Los pedidos son gratis hasta el {{date}}.": "Ordering is free until {{date}}.",
   "Sin conexión con el servidor. Reintentando…": "No connection to the server. Retrying…",
   "Cargando pedidos": "Loading orders",
   "No fue posible cancelar el producto.": "We couldn't cancel the item.",
@@ -836,5 +834,6 @@
   "En camino": "On the way",
   "Salió a entregar": "Out for delivery",
   "A domicilio · {{name}}": "Delivery · {{name}}",
-  "¿Cerrar el pedido a domicilio de {{name}}?": "Close {{name}}'s delivery order?"
+  "¿Cerrar el pedido a domicilio de {{name}}?": "Close {{name}}'s delivery order?",
+  "Pedidos, mesas y caja vienen con Esencial": "Orders, tables and the cash register come with Essential"
 }

@@ -6,10 +6,6 @@ lugar de cablearlos: así cambiar un límite no obliga a publicar una versión
 nueva en las tiendas.
 """
 
-from datetime import date, datetime, timezone
-
-from flask import current_app, has_app_context
-
 from app.modules.template import catalog
 from app.shared.i18n import _
 
@@ -61,9 +57,8 @@ PLANS = {
         "analytics_summary": True,
         "allow_splash": False,
         "show_eniu_badge": True,
-        # Pedidos desde la mesa: función de pago, porque es lo que más carga el
-        # servidor. El gratuito sólo los tiene durante la prueba que fije
-        # ORDERS_FREE_PLAN_UNTIL (ver `allows_orders`).
+        # Lo gratis es el menú. Pedidos (mesa, para llevar y a domicilio),
+        # mesas y QR, comanda, caja y estadísticas de pedidos son de pago.
         "allow_orders": False,
     },
     ESSENTIAL: {
@@ -159,33 +154,9 @@ def allows_font(plan_key, font_key):
     return allowed is None or font_key in allowed
 
 
-def orders_free_until():
-    """Último día (UTC) en que el plan gratuito puede recibir pedidos, o None.
-
-    Sale de ORDERS_FREE_PLAN_UNTIL (AAAA-MM-DD). Sin ella, o con una fecha
-    ilegible, no hay prueba: los pedidos son sólo de los planes de pago. Así
-    un error de configuración nunca regala la función.
-    """
-    if not has_app_context():
-        return None
-    value = current_app.config.get("ORDERS_FREE_PLAN_UNTIL")
-    if not value:
-        return None
-    try:
-        return date.fromisoformat(str(value).strip())
-    except ValueError:
-        return None
-
-
-def _orders_trial_active(today=None):
-    until = orders_free_until()
-    today = today or datetime.now(timezone.utc).date()
-    return bool(until and today <= until)
-
-
-def allows_orders(plan_key, today=None):
-    """Si este plan puede recibir pedidos desde la mesa hoy."""
-    return bool(limits_for(plan_key)["allow_orders"]) or _orders_trial_active(today)
+def allows_orders(plan_key):
+    """Si el plan incluye pedidos, mesas, caja y sus estadísticas."""
+    return bool(limits_for(plan_key)["allow_orders"])
 
 
 def within_limit(count, limit):
@@ -213,12 +184,6 @@ def to_public_dict(plan_key):
         "allow_splash": limits["allow_splash"],
         "show_eniu_badge": limits["show_eniu_badge"],
         "allow_orders": allows_orders(plan_key),
-        # Sólo cuando el plan tiene los pedidos por la prueba gratuita: los
-        # clientes pueden avisar hasta cuándo, sin nombrar precios.
-        "orders_free_until": (
-            orders_free_until().isoformat()
-            if not limits["allow_orders"] and _orders_trial_active() else None
-        ),
     }
 
 

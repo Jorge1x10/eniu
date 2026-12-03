@@ -276,6 +276,11 @@ def _plan_allows_orders(business):
     return allows_orders(plan_key_for(business.owner_id))
 
 
+def plan_required():
+    """Respuesta para lo que sólo tienen los planes de pago: pedidos, mesas, caja."""
+    return {"message": _("Tu plan actual no incluye pedidos, mesas ni caja"), "code": "plan_limit"}, 403
+
+
 def _ordering_state(business):
     """Si el negocio acepta pedidos ahora y, si no, por qué.
 
@@ -615,6 +620,8 @@ def create_table(owner_id, business_id, data):
         business, error = _business_access(owner_id, business_id)
         if error:
             return error
+        if not _plan_allows_orders(business):
+            return plan_required()
         fields = _table_fields(data, business, partial=False)
         table = DiningTable(business_id=business.id, qr_token=_new_qr_token(), **fields)
         db.session.add(table)
@@ -636,6 +643,8 @@ def update_table(owner_id, business_id, table_id, data):
         business, error = _business_access(owner_id, business_id)
         if error:
             return error
+        if not _plan_allows_orders(business):
+            return plan_required()
         table = _owned_table(business, table_id)
         if not table:
             return {"message": _("Mesa no encontrada")}, 404
@@ -660,6 +669,8 @@ def regenerate_table_qr(owner_id, business_id, table_id):
         business, error = _business_access(owner_id, business_id)
         if error:
             return error
+        if not _plan_allows_orders(business):
+            return plan_required()
         table = _owned_table(business, table_id)
         if not table:
             return {"message": _("Mesa no encontrada")}, 404
@@ -706,8 +717,8 @@ def set_ordering(owner_id, business_id, data):
         business, error = _business_access(owner_id, business_id)
         if error:
             return error
-        if changes.get("enabled") and not _plan_allows_orders(business):
-            return {"message": _("Tu plan actual no incluye pedidos desde la mesa"), "code": "plan_limit"}, 403
+        if (changes.get("enabled") or changes.get("takeaway")) and not _plan_allows_orders(business):
+            return plan_required()
         if "enabled" in changes:
             business.ordering_enabled = changes["enabled"]
         if "takeaway" in changes:

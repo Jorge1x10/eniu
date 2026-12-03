@@ -42,24 +42,24 @@ Código: `app/modules/ordering/`. Pruebas: `tests/test_ordering_api.py`.
 
 ## Es una función de pago
 
-Los pedidos son lo que más carga el servidor, así que están en los planes de
-pago (`allow_orders` en `billing/plans.py`). El plan gratuito solo los tiene
-durante una **prueba** que se controla sin desplegar código:
+Lo gratis es el menú. Todo lo demás es de los planes de pago (`allow_orders`
+en `billing/plans.py`), sin prueba gratuita:
 
-```text
-ORDERS_FREE_PLAN_UNTIL=2027-03-31   # último día de la prueba, incluido (UTC)
-```
+- pedidos desde la mesa, para llevar y a domicilio;
+- mesas y QR;
+- caja, cobro y corte;
+- estadísticas de pedidos.
 
-- **Vacía o ilegible:** no hay prueba. Un error de configuración nunca regala la
-  función.
-- **Durante la prueba**, el plan del usuario dice `allow_orders: true` y
-  `orders_free_until: "2027-03-31"`, para que los clientes avisen hasta cuándo
-  sin nombrar precios (la app de iOS no puede ofrecer compras fuera de Apple).
-- **Al pasar la fecha**, los negocios gratuitos dejan de recibir pedidos nuevos.
-  Lo que ya estaba en curso se atiende, y las cuentas abiertas se cierran con
-  normalidad. El panel recibe `ordering: {"enabled": false, "reason": "plan"}`
-  (si el negocio los pausó, `reason` es `"paused"`).
-- **Los planes de pago** no dependen de la fecha.
+Con el plan gratuito, el backend responde `403` con `code: "plan_limit"` al crear
+o editar mesas, al abrir la caja o registrar entradas y retiros, al encender
+pedidos, para llevar o a domicilio, y al pedir estadísticas de pedidos. El panel
+recibe `ordering: {"enabled": false, "reason": "plan"}` (si el negocio los
+pausó, `reason` es `"paused"`).
+
+**Si una suscripción vence**, el negocio deja de recibir pedidos nuevos, pero lo
+que ya estaba en curso se atiende: puede cambiar estados, cobrar, cerrar
+cuentas y hacer el corte de una caja que ya estaba abierta. También puede ver y
+borrar sus mesas.
 
 ## Identificar al comensal sin cuentas
 

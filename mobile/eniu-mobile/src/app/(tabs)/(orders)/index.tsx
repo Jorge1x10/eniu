@@ -10,7 +10,6 @@ import { Feedback } from '@/components/ui/feedback';
 import { LoadingState } from '@/components/ui/screen-state';
 import { cardStyle, useEniuTheme } from '@/constants/eniu-theme';
 import { useScreenTopPadding } from '@/constants/layout';
-import { usePlan } from '@/features/auth/use-plan';
 import { useBusiness } from '@/features/business/business-context';
 import { useOrders } from '@/features/orders/orders-context';
 import { currentLocale } from '@/i18n/formats';
@@ -25,7 +24,6 @@ export default function OrdersScreen() {
   const { t } = useTranslation();
   const theme = useEniuTheme();
   const topPadding = useScreenTopPadding();
-  const { limits } = usePlan();
   const { selectedBusiness } = useBusiness();
   const { available, loaded, offline, accounts, ordering, setOrdering, setStatus, cancelItem, closeAccount } = useOrders();
   const [lane, setLane] = useState<Lane>('pending');
@@ -93,7 +91,7 @@ export default function OrdersScreen() {
 
       {planOff ? (
         <View style={{ ...cardStyle(theme, 20), padding: 18, gap: 12 }}>
-          <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{t("Tu plan actual no incluye pedidos desde la mesa")}</Text>
+          <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{t("Pedidos, mesas y caja vienen con Esencial")}</Text>
           <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20 }}>{t("Tus clientes siguen viendo el menú, pero no pueden pedir desde la mesa.")}</Text>
           <Pressable accessibilityRole="link" onPress={() => router.push('/paywall')} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
         </View>
@@ -102,9 +100,6 @@ export default function OrdersScreen() {
         <View style={{ borderRadius: 16, padding: 14, backgroundColor: 'rgba(198,40,40,0.1)' }}>
           <Text style={{ color: theme.danger, fontSize: 14, fontWeight: '700', lineHeight: 20 }}>{t("En pausa: tus clientes ven el menú, pero no pueden pedir.")}</Text>
         </View>
-      ) : null}
-      {limits.orders_free_until && !planOff ? (
-        <Text style={{ color: theme.muted, fontSize: 13 }}>{t("Los pedidos son gratis hasta el {{date}}.", { date: new Date(`${limits.orders_free_until}T12:00:00`).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'long' }) })}</Text>
       ) : null}
       {offline ? <Feedback message={t("Sin conexión con el servidor. Reintentando…")} /> : null}
       <Feedback message={error} />
