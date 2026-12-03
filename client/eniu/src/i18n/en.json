@@ -1120,5 +1120,15 @@
   "Marcar disponible": "Mark available",
   "No hay productos agotados.": "No products are sold out.",
   "No hay productos disponibles con este filtro.": "No available products match this filter.",
-  "No pudimos cambiar la disponibilidad del producto.": "We couldn’t change the product’s availability."
+  "No pudimos cambiar la disponibilidad del producto.": "We couldn’t change the product’s availability.",
+  "Se prepara en": "Prepared at",
+  "Cocina": "Kitchen",
+  "Por ejemplo Barra. Vacío, sus comandas van a la cocina.": "For example, Bar. If empty, its tickets go to the kitchen.",
+  "Se prepara en {{station}}": "Prepared at: {{station}}",
+  "Qué comandas imprime este equipo": "Which tickets this device prints",
+  "Todas": "All",
+  "Sólo algunas estaciones": "Only some stations",
+  "Elige al menos una estación o este equipo no imprimirá comandas.": "Pick at least one station or this device won’t print tickets.",
+  "Una comanda por estación": "One ticket per station",
+  "Sale una para cocina y otra para cada estación, para repartirlas.": "Prints one for the kitchen and one for each station, ready to hand out."
 }

@@ -21,7 +21,7 @@ function time(iso) {
  * el restaurante quitó no se imprime. Todo texto que viene del comensal pasa
  * por `escapeHtml`: la página se dibuja en un iframe del mismo origen.
  */
-export function buildTicketHtml({ order, table, businessName, paper = "80", reprint = false, currency = "MXN" }) {
+export function buildTicketHtml({ order, table, businessName, paper = "80", reprint = false, currency = "MXN", station = null }) {
   const t = i18n.t.bind(i18n);
   const width = paper === "58" ? 58 : 80;
   const items = (order.items || []).filter((item) => !item.is_cancelled);
@@ -56,11 +56,13 @@ export function buildTicketHtml({ order, table, businessName, paper = "80", repr
   .note { grid-column: 2; font-weight: 900; text-transform: uppercase; overflow-wrap: anywhere; }
   .foot { margin: 0; font-size: 0.85em; }
   .reprint { margin: 0 0 1.5mm; font-weight: 900; }
+  .station { margin: 1.5mm 0 0; padding: 0.5mm 0; border: 2px solid #000; font-weight: 900; letter-spacing: 2px; }
 </style></head>
 <body data-paper-mm="${width}">
   ${reprint ? `<p class="center reprint">*** ${escapeHtml(t("REIMPRESIÓN"))} ***</p>` : ""}
   <p class="center business">${escapeHtml(businessName)}</p>
   <p class="center kind">${escapeHtml(t("COMANDA"))}</p>
+  ${station !== null ? `<p class="center station">${escapeHtml((station || t("Cocina")).toLocaleUpperCase())}</p>` : ""}
   <p class="center table${table.delivery ? " small" : ""}">${escapeHtml(table.delivery ? t("A DOMICILIO") : table.takeaway ? t("PARA LLEVAR") : t("MESA {{number}}", { number: table.number }))}</p>
   ${!table.takeaway && table.name ? `<p class="center meta">${escapeHtml(table.name)}</p>` : ""}
   ${table.takeaway && table.phone ? `<p class="center meta">${escapeHtml(t("Tel. {{phone}}", { phone: table.phone }))}</p>` : ""}

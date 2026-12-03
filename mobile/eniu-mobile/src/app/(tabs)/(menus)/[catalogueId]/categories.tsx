@@ -31,15 +31,15 @@ export default function CategoriesScreen() {
   const products = useQuery({ queryKey: ['products', selectedBusiness?.id, catalogueId], queryFn: () => api.get<{ products: Product[] }>(`businesses/${selectedBusiness?.id}/catalogues/${catalogueId}/products`), enabled: Boolean(selectedBusiness && catalogueId) });
   const [editing, setEditing] = useState<Category | null>(null);
   const [formOpen, setFormOpen] = useState(false);
-  const [name, setName] = useState(''); const [description, setDescription] = useState('');
+  const [name, setName] = useState(''); const [description, setDescription] = useState(''); const [station, setStation] = useState('');
   const [error, setError] = useState(''); const [saving, setSaving] = useState(false);
 
-  function startEdit(category?: Category) { setEditing(category ?? null); setName(category?.name ?? ''); setDescription(category?.description ?? ''); setError(''); setFormOpen(true); }
+  function startEdit(category?: Category) { setEditing(category ?? null); setName(category?.name ?? ''); setDescription(category?.description ?? ''); setStation(category?.station ?? ''); setError(''); setFormOpen(true); }
   async function save() {
     if (!name.trim()) { setError(t("Escribe el nombre de la categoría.")); return; }
     setSaving(true); setError('');
     try {
-      const data = editing ? await api.patch<{ category: Category }>(`${base}/${editing.id}`, { name: name.trim(), description: description.trim() }) : await api.post<{ category: Category }>(base, { name: name.trim(), description: description.trim() });
+      const data = editing ? await api.patch<{ category: Category }>(`${base}/${editing.id}`, { name: name.trim(), description: description.trim(), station: station.trim() || null }) : await api.post<{ category: Category }>(base, { name: name.trim(), description: description.trim(), station: station.trim() || null });
       queryClient.setQueryData<{ categories: Category[] }>(key, (current) => ({ categories: editing ? (current?.categories ?? []).map((item) => item.id === editing.id ? data.category : item) : [...(current?.categories ?? []), data.category] }));
       setFormOpen(false); setEditing(null);
     } catch (requestError) { setError(requestError instanceof Error ? requestError.message : t("No fue posible guardar la categoría.")); }
@@ -97,6 +97,7 @@ export default function CategoriesScreen() {
       <SheetModal visible={formOpen} title={editing ? t("Editar categoría") : t("Nueva categoría")} onClose={() => setFormOpen(false)} busy={saving}>
         <FormField label={t("Nombre")} value={name} onChangeText={setName} maxLength={64} placeholder={t("Bebidas")} />
         <FormField label={t("Descripción · opcional")} value={description} onChangeText={setDescription} multiline placeholder={t("Refrescos y aguas")} />
+        <FormField label={t("Se prepara en · opcional")} accessibilityLabel={t("Se prepara en")} value={station} onChangeText={setStation} maxLength={30} placeholder={t("Cocina")} hint={t("Por ejemplo Barra. Vacío, sus comandas van a la cocina.")} />
         <Feedback message={error} />
         <Button size="lg" loading={saving} onPress={save}>{t("Guardar categoría")}</Button>
         {editing ? (

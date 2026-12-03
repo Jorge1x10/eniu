@@ -59,6 +59,10 @@ export function useOrderingService(businessId) {
     (data) => request({ method: "PATCH", path: `${base}/delivery`, data }),
     [base, request]
   );
+  const stations = useCallback(
+    (options = {}) => request({ method: "GET", path: `${base}/stations`, ...options }),
+    [base, request]
+  );
   const live = useCallback(
     (version, options = {}) => request({
       method: "GET",
@@ -87,6 +91,6 @@ export function useOrderingService(businessId) {
 
   return {
     listTables, createTable, updateTable, deleteTable, regenerateQr,
-    setOrdering, setTakeaway, getDelivery, setDelivery, live, setOrderStatus, cancelItem, closeAccount, stats,
+    setOrdering, setTakeaway, getDelivery, setDelivery, stations, live, setOrderStatus, cancelItem, closeAccount, stats,
   };
 }

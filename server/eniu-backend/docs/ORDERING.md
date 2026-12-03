@@ -212,6 +212,21 @@ domicilio" según lo activo (`menu.ordering.delivery`).
 | `POST /api/businesses/<id>/orders/<order_id>/items/<item_id>/cancel` | Cancelar un producto |
 | `POST /api/businesses/<id>/accounts/<account_id>/close` | Cerrar la cuenta de la mesa **sin cobrar** (cortesías, errores). Para cobrar: `.../checkout`, en [`CASH.md`](CASH.md) |
 | `GET /api/businesses/<id>/orders/stats?from=AAAA-MM-DD&to=AAAA-MM-DD` | Estadísticas de lo vendido (ver abajo) |
+| `GET /api/businesses/<id>/stations` | Estaciones de preparación que usan sus categorías (ver abajo) |
+
+## Comanda por estación
+
+Cada categoría puede decir dónde se prepara (`category.station`, hasta 30
+caracteres: "Barra", "Parrilla"). Vacía es la cocina. Al pedir, cada línea
+copia la estación de la categoría de su producto (`order_items.station`):
+si después se cambia la categoría, las comandas en curso no cambian de
+impresora. El panel la recibe en `items[].station` (el comensal no la ve).
+
+Qué imprime cada equipo es un ajuste **del navegador**, como imprimir al
+aceptar: todas las estaciones en una comanda (lo de siempre), todas pero una
+comanda por estación, o sólo algunas (la barra imprime bebidas; la cocina,
+platillos). `GET /stations` da la lista para elegir, sin repetir ni distinguir
+mayúsculas; la cocina siempre existe y no viene en ella.
 
 ## Estadísticas
 

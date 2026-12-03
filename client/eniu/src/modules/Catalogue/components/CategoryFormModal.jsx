@@ -5,12 +5,15 @@ import { getCategoryErrorMessage } from "../services/categoryService";
 import AccessibleModal from "./AccessibleModal";
 import { useTranslation } from "react-i18next";
 
-export default function CategoryFormModal({ category, onClose, onSave, onSaved }) {
+export default function CategoryFormModal({ category, stationSuggestions = [], onClose, onSave, onSaved }) {
   const { t } = useTranslation();
 
   const isEditing = Boolean(category);
   const [name, setName] = useState(category?.name || "");
   const [description, setDescription] = useState(category?.description || "");
+  // Dónde se prepara: vacía es la cocina. Cada equipo del panel elige qué
+  // estaciones imprime (Pedidos → Impresión de comandas).
+  const [station, setStation] = useState(category?.station || "");
   const [fieldError, setFieldError] = useState("");
   const [requestError, setRequestError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -22,6 +25,7 @@ export default function CategoryFormModal({ category, onClose, onSave, onSaved }
     if (submittingRef.current) return;
     const normalizedName = name.trim();
     const normalizedDescription = description.trim();
+    const normalizedStation = station.split(/\s+/).filter(Boolean).join(" ");
     if (!normalizedName) {
       setFieldError(t("Escribe el nombre de la categoría."));
       nameRef.current?.focus();
@@ -36,10 +40,14 @@ export default function CategoryFormModal({ category, onClose, onSave, onSaved }
     const payload = isEditing ? {} : {
       name: normalizedName,
       description: normalizedDescription,
+      station: normalizedStation || null,
     };
     if (isEditing && normalizedName !== category.name) payload.name = normalizedName;
     if (isEditing && normalizedDescription !== (category.description || "")) {
       payload.description = normalizedDescription;
+    }
+    if (isEditing && normalizedStation !== (category.station || "")) {
+      payload.station = normalizedStation || null;
     }
     if (isEditing && Object.keys(payload).length === 0) {
       onClose();
@@ -97,6 +105,18 @@ export default function CategoryFormModal({ category, onClose, onSave, onSaved }
           className="mt-2 w-full resize-y rounded-xl border border-[#D9D9D9] bg-white px-4 py-3 outline-none focus:border-[#E8C93D] focus:ring-2 focus:ring-[#FFE05A]/40"
           placeholder={t("Refrescos, aguas y bebidas preparadas")}
         />
+        <label htmlFor="category-station" className="mt-5 block text-sm font-semibold text-[#2A2A2A]">{t("Se prepara en")} <span className="font-normal text-[#777777]">{t("(opcional)")}</span></label>
+        <input
+          id="category-station" value={station} maxLength={30} disabled={isSubmitting} list="category-station-options" autoComplete="off"
+          onChange={(event) => { setStation(event.target.value); setRequestError(""); }}
+          aria-describedby="category-station-help"
+          className="mt-2 w-full rounded-xl border border-[#D9D9D9] bg-white px-4 py-3 outline-none focus:border-[#E8C93D] focus:ring-2 focus:ring-[#FFE05A]/40"
+          placeholder={t("Cocina")}
+        />
+        <datalist id="category-station-options">
+          {stationSuggestions.map((option) => <option key={option} value={option} />)}
+        </datalist>
+        <p id="category-station-help" className="mt-2 text-xs text-[#666666]">{t("Por ejemplo Barra. Vacío, sus comandas van a la cocina.")}</p>
         {requestError && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{requestError}</p>}
         <div className="mt-6 flex justify-end gap-3">
           <button type="button" onClick={onClose} disabled={isSubmitting} className="cursor-pointer rounded-xl px-4 py-2.5 font-semibold hover:bg-black/5 disabled:cursor-not-allowed">{t("Cancelar")}</button>

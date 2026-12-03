@@ -43,7 +43,10 @@ describe("Comanda impresa", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     localStorage.clear();
     mocks.print.mockClear();
-    mocks.service = { live: vi.fn(), setOrderStatus: vi.fn(async () => ({ ok: true })), setOrdering: vi.fn(), cancelItem: vi.fn(), closeAccount: vi.fn() };
+    mocks.service = {
+      live: vi.fn(), setOrderStatus: vi.fn(async () => ({ ok: true })), setOrdering: vi.fn(), cancelItem: vi.fn(), closeAccount: vi.fn(),
+      stations: vi.fn(async () => ({ ok: true, data: { stations: [] } })),
+    };
   });
   afterEach(() => vi.useRealTimers());
 
@@ -87,10 +90,28 @@ describe("Comanda impresa", () => {
     const dialog = screen.getByRole("dialog", { name: "Impresión de comandas" });
     await userEvent.click(within(dialog).getByRole("switch", { name: /Imprimir la comanda al aceptar/ }));
     await userEvent.click(within(dialog).getByLabelText("58 mm"));
-    expect(JSON.parse(localStorage.getItem("eniu.print.settings"))).toEqual({ autoPrint: true, paper: "58" });
+    expect(JSON.parse(localStorage.getItem("eniu.print.settings"))).toMatchObject({ autoPrint: true, paper: "58" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Imprimir una prueba" }));
     expect(mocks.print).toHaveBeenCalledWith(expect.objectContaining({ businessName: "Café Luna" }));
     await userEvent.click(within(dialog).getByRole("button", { name: "Cerrar" }));
     expect(screen.getByRole("button", { name: "Impresión de comandas: activada en este equipo" })).toBeInTheDocument();
+  });
+
+  it("cada equipo elige qué estaciones imprime", async () => {
+    mocks.service.live.mockResolvedValue(snapshot([], 1));
+    mocks.service.stations.mockResolvedValue({ ok: true, data: { stations: ["Barra"] } });
+    renderPanel();
+    await userEvent.click(await screen.findByRole("button", { name: "Impresión de comandas" }));
+    const dialog = screen.getByRole("dialog", { name: "Impresión de comandas" });
+    await userEvent.click(await within(dialog).findByLabelText("Sólo algunas estaciones"));
+    // Arranca con la cocina; se agrega la barra y se quita la cocina.
+    await userEvent.click(within(dialog).getByLabelText("Barra"));
+    await userEvent.click(within(dialog).getByLabelText("Cocina"));
+    expect(JSON.parse(localStorage.getItem("eniu.print.settings")).stations).toEqual(["barra"]);
+    await userEvent.click(within(dialog).getByLabelText("Barra"));
+    expect(within(dialog).getByRole("status")).toHaveTextContent(/Elige al menos una estación/);
+    await userEvent.click(within(dialog).getByLabelText("Todas"));
+    await userEvent.click(within(dialog).getByLabelText(/Una comanda por estación/));
+    expect(JSON.parse(localStorage.getItem("eniu.print.settings"))).toMatchObject({ stations: null, split: true });
   });
 });

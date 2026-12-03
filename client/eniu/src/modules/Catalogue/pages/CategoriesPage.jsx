@@ -76,6 +76,9 @@ export default function CategoriesPage() {
   }
 
   const cataloguePath = `/dashboard/businesses/${businessId}/catalogues/${catalogueId}`;
+  // Las estaciones que ya usa este menú, más la más común, para no escribirlas a mano.
+  const stationSuggestions = [...new Set(["Barra", ...categories.map((category) => category.station).filter(Boolean)])];
+
   return (
     <section className="mx-auto w-full max-w-7xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -101,7 +104,7 @@ export default function CategoriesPage() {
           {categories.map((category) => (
             <article key={category.id} className="flex min-h-44 flex-col rounded-2xl border border-[#E9DDB7] bg-white p-5 shadow-sm">
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0"><h2 className="truncate text-lg font-bold text-[#111111]">{category.name}</h2><span className="mt-2 inline-block rounded-full bg-[#F8E8AE] px-2.5 py-1 text-xs font-semibold text-[#5E501A]">{t("Visible")}</span></div>
+                <div className="min-w-0"><h2 className="truncate text-lg font-bold text-[#111111]">{category.name}</h2><div className="mt-2 flex flex-wrap gap-1.5"><span className="inline-block rounded-full bg-[#F8E8AE] px-2.5 py-1 text-xs font-semibold text-[#5E501A]">{t("Visible")}</span><span className="inline-block rounded-full bg-[#EFEFEF] px-2.5 py-1 text-xs font-semibold text-[#444444]">{t("Se prepara en {{station}}", { station: category.station || t("Cocina") })}</span></div></div>
               </div>
               <p className="mt-3 flex-1 text-sm leading-6 text-[#666666]">{category.description || t("Sin descripción")}</p>
               <div className="mt-4 flex gap-2 border-t border-[#EFE8D1] pt-4">
@@ -113,7 +116,7 @@ export default function CategoriesPage() {
         </div>
       )}
 
-      {(isCreating || editing) && <CategoryFormModal category={editing} onClose={() => { setIsCreating(false); setEditing(null); }} onSave={(data) => editing ? update(editing.id, data) : create(data)} onSaved={(category) => savedCategory(category, Boolean(editing))} />}
+      {(isCreating || editing) && <CategoryFormModal category={editing} stationSuggestions={stationSuggestions} onClose={() => { setIsCreating(false); setEditing(null); }} onSave={(data) => editing ? update(editing.id, data) : create(data)} onSaved={(category) => savedCategory(category, Boolean(editing))} />}
       {deleting && <DeleteContentModal item={deleting} type="category" onClose={() => setDeleting(null)} onDelete={remove} onDeleted={deletedCategory} getErrorMessage={getCategoryErrorMessage} />}
     </section>
   );

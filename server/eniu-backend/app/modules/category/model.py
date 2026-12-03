@@ -11,6 +11,9 @@ class Category(BaseModel):
         nullable=False,
     )
     description = db.Column(db.Text, nullable=True)
+    # Dónde se prepara lo de esta categoría ("Barra", "Parrilla"). Vacía es la
+    # cocina. Cada equipo del panel elige qué estaciones imprime.
+    station = db.Column(db.String(30), nullable=True)
     is_visible = db.Column(
         db.Boolean,
         nullable=False,
@@ -48,6 +51,7 @@ class Category(BaseModel):
             "catalogue_id": str(self.catalogue_id),
             "name": self.name,
             "description": self.description,
+            "station": self.station,
             "is_visible": self.is_visible,
             "display_order": self.display_order,
             "created_at": self.created_at.isoformat() if self.created_at else None,

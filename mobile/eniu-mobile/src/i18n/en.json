@@ -1026,5 +1026,9 @@
   "Sesiones": "Sessions",
   "Sonido de pedidos nuevos": "New order sound",
   "Te avisamos con un sonido cuando llegue otro pedido.": "We'll play a sound when another order comes in.",
-  "Te enviamos un correo a {{email}} para crear tu contraseña.": "We sent an email to {{email}} to create your password."
+  "Te enviamos un correo a {{email}} para crear tu contraseña.": "We sent an email to {{email}} to create your password.",
+  "Se prepara en · opcional": "Prepared at · optional",
+  "Se prepara en": "Prepared at",
+  "Cocina": "Kitchen",
+  "Por ejemplo Barra. Vacío, sus comandas van a la cocina.": "For example, Bar. If empty, its tickets go to the kitchen."
 }

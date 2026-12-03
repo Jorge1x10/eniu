@@ -64,9 +64,9 @@ describe("la comanda", () => {
 describe("ajustes de impresión", () => {
   it("son por dispositivo y empiezan sin imprimir solo, en 80 mm", () => {
     localStorage.clear();
-    expect(loadPrintSettings()).toEqual({ autoPrint: false, paper: "80" });
+    expect(loadPrintSettings()).toEqual({ autoPrint: false, paper: "80", stations: null, split: false });
     savePrintSettings({ autoPrint: true, paper: "58" });
-    expect(loadPrintSettings()).toEqual({ autoPrint: true, paper: "58" });
+    expect(loadPrintSettings()).toMatchObject({ autoPrint: true, paper: "58" });
     savePrintSettings({ paper: "33" });
     expect(loadPrintSettings().paper).toBe("80");
   });

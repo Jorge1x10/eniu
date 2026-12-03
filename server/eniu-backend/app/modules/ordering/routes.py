@@ -14,6 +14,7 @@ from .services import (
     diner_account,
     diner_orders,
     get_public_table,
+    list_stations,
     list_tables,
     live_orders,
     place_order,
@@ -145,6 +146,13 @@ def public_takeaway_orders(public_slug):
 
 
 # --- Negocio ----------------------------------------------------------------------
+
+
+@ordering_bp.get("/businesses/<business_id>/stations")
+@jwt_required()
+def get_stations(business_id):
+    result, status = list_stations(get_jwt_identity(), business_id)
+    return jsonify(result), status
 
 
 @ordering_bp.get("/businesses/<business_id>/tables")

@@ -36,10 +36,13 @@ igual que los pedidos.
       pestañas del mismo equipo.
 - [x] Se dispara con el evento "pedido aceptado", lo acepte quien lo acepte.
 - [x] Reimprimir desde la comanda (marcada como REIMPRESIÓN).
-- [ ] Impresoras que toman trabajos del servidor (Star CloudPRNT, Epson
-      Server Direct Print), para no depender de un panel abierto.
+- ~~Impresoras que toman trabajos del servidor (Star CloudPRNT, Epson
+  Server Direct Print)~~: descartado. El programa de escritorio (Tauri)
+  imprimirá directo en cualquier térmica.
 - [ ] Bluetooth de 58 mm desde la app.
-- [ ] Separar por estación (cocina, barra) según la categoría.
+- [x] Separar por estación según la categoría: cada categoría dice dónde se
+      prepara ("Barra"; vacía es la cocina), cada línea lo copia al pedir y
+      cada equipo elige qué estaciones imprime, o una comanda por estación.
 
 ### 3. Caja, cobro y corte
 - [x] "Cerrar cuenta" pasa a "Cobrar": pagos por método (efectivo, tarjeta,
@@ -76,9 +79,10 @@ igual que los pedidos.
 - [x] Filtro por tipo de pedido (mesas, para llevar, a domicilio) en
       Pedidos, con cuántas cuentas tiene cada uno y aviso de pedidos por
       aceptar. Sin horario de entrega: el negocio sólo marca el estado.
-- [ ] Rappi, Uber Eats y DiDi Food: integración como proveedor de POS
-      (DiDi y Rappi primero) o por un agregador. Requiere que Eniu pida
-      acceso a cada plataforma.
+- [ ] Rappi, Uber Eats y DiDi Food: **en pausa** por decisión del negocio.
+      Cuando se retome: DiDi tiene portal de desarrolladores con registro
+      propio; Rappi da credenciales por su equipo de integraciones; o un
+      agregador (Deliverect, GetOrder).
 
 ## Pendientes ya identificados
 

@@ -119,6 +119,10 @@ _EN = {
     "Un pedido sólo puede avanzar de estado": "An order can only move forward",
     "Uno de los productos del pedido no es válido": "One of the items in the order is not valid",
     "Ya existe una mesa con ese número": "A table with that number already exists",
+    # Estaciones de preparación (comanda por estación).
+    "La estación no es válida": "The station is not valid",
+    "La estación no puede superar {limit} caracteres": "The station can't be longer than {limit} characters",
+    "No fue posible cargar las estaciones": "We couldn't load the stations",
     # Avisos push de pedidos nuevos.
     "El token de notificaciones no es válido": "The notification token is not valid",
     "La plataforma debe ser ios o android": "The platform must be ios or android",
