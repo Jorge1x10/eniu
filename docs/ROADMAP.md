@@ -53,7 +53,9 @@ igual que los pedidos.
       cerradas sin cobrar y canceladas; historial de cortes.
 - [x] Los pagos guardan la mesa y sobreviven si se borra; quedan listos para
       ligarse a un pedido a domicilio en el punto 4.
-- [ ] Cobro y caja en la app (hoy cierra la cuenta sin cobrar).
+- [x] Cobro y caja en la app: "Cobrar" en las cuentas abiertas (varios
+      métodos, propina, cambio, abrir la caja ahí mismo) y la pantalla Caja
+      (abrir, entradas y retiros, corte e historial). Sin imprimir el corte.
 
 ## Siguiente
 
