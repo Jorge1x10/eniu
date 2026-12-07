@@ -1,29 +1,28 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, useColorScheme, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { CheckoutSheet } from '@/components/cash/checkout-sheet';
-import { MesaBadge } from '@/components/orders/mesa-badge';
-import { OrderTicket } from '@/components/orders/order-ticket';
+import { PlaceBadge, type PlaceTone } from '@/components/orders/place-badge';
+import { StatusChip } from '@/components/orders/status-chip';
 import { Button } from '@/components/ui/button';
 import { EniuSwitch } from '@/components/ui/eniu-switch';
-import { ChevronRightIcon } from '@/components/ui/icons';
 import { Feedback } from '@/components/ui/feedback';
+import { ReceiptIcon } from '@/components/ui/icons';
 import { LoadingState } from '@/components/ui/screen-state';
 import { cardStyle, useEniuTheme } from '@/constants/eniu-theme';
 import { useScreenTopPadding } from '@/constants/layout';
 import { useBusiness } from '@/features/business/business-context';
+import { elapsed, itemsSummary, LANE_OF, type Lane } from '@/features/orders/order-display';
 import { useOrders } from '@/features/orders/orders-context';
 import { printerProblem } from '@/features/printing/messages';
 import { printOrderTicket } from '@/features/printing/print-order';
-import { usePrintSettings } from '@/features/printing/print-settings';
 import { usePushToggle } from '@/features/push/use-push';
 import { currentLocale } from '@/i18n/formats';
-import { confirmAction } from '@/lib/confirm';
-import type { Order, TableAccount, TableLabel } from '@/types/models';
+import type { Order, OrderStatus, TableAccount, TableLabel } from '@/types/models';
 
-type Lane = 'pending' | 'kitchen' | 'ready';
+type Segment = Lane | 'accounts';
 type Channel = 'all' | 'table' | 'takeaway' | 'delivery';
 
 /** El canal de una cuenta (las de backends viejos no lo traen: se deduce del lugar). */
@@ -33,24 +32,123 @@ function channelOf(account: TableAccount): Exclude<Channel, 'all'> {
   return account.table.takeaway ? 'takeaway' : 'table';
 }
 
-const LANE_OF: Record<Order['status'], Lane | null> = { pending: 'pending', received: 'kitchen', preparing: 'kitchen', ready: 'ready', on_the_way: 'ready', cancelled: null };
+const TONE: Record<Lane, PlaceTone> = { pending: 'pending', kitchen: 'kitchen', ready: 'ready' };
+
+/** Lo que se hace con un pedido desde su tarjeta, sin abrir la comanda. */
+function quickAction(order: Order, table: TableLabel): { status: Exclude<OrderStatus, 'pending'>; label: string } | null {
+  if (order.status === 'received') return { status: 'preparing', label: 'Empezar a preparar' };
+  if (order.status === 'preparing') return { status: 'ready', label: 'Marcar listo' };
+  if (order.status === 'ready' && table.delivery) return { status: 'on_the_way', label: 'Salió a entregar' };
+  return null;
+}
+
+/** Tarjeta de un pedido: toda ella abre la comanda; el botón de abajo, el siguiente paso. */
+function OrderCard({ order, account, currency, onAdvance }: { order: Order; account: TableAccount; currency: Intl.NumberFormat; onAdvance: (status: Exclude<OrderStatus, 'pending'>) => Promise<void> }) {
+  const { t } = useTranslation();
+  const theme = useEniuTheme();
+  const isDark = useColorScheme() === 'dark';
+  const [busy, setBusy] = useState(false);
+  const lane = LANE_OF[order.status] ?? 'pending';
+  const action = quickAction(order, account.table);
+  const open = () => router.push({ pathname: '/(tabs)/(orders)/comanda/[orderId]', params: { orderId: order.id } });
+
+  async function advance() {
+    if (!action) return;
+    setBusy(true);
+    try { await onAdvance(action.status); } finally { setBusy(false); }
+  }
+
+  const dark = isDark ? { backgroundColor: theme.text, color: theme.background } : { backgroundColor: '#111111', color: '#FFFFFF' };
+  return (
+    <View style={{ ...cardStyle(theme, 20), padding: 14, gap: 12 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("Ver la comanda de {{name}}", { name: order.diner_name })}
+        onPress={open}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}
+      >
+        <PlaceBadge table={account.table} tone={TONE[lane]} />
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text numberOfLines={1} style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{order.diner_name}</Text>
+          <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13 }}>{itemsSummary(order)}</Text>
+          <Text style={{ color: theme.muted, fontSize: 12 }}>{elapsed(order.created_at, t)}</Text>
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 4 }}>
+          <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{currency.format(Number(order.total))}</Text>
+          <StatusChip status={order.status} />
+        </View>
+      </Pressable>
+      {order.status === 'pending' ? (
+        <Button onPress={open} style={{ minHeight: 44, borderRadius: 12 }}>{t("Revisar y aceptar")}</Button>
+      ) : action ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={advance}
+          style={({ pressed }) => ({ minHeight: 44, borderRadius: 12, borderCurve: 'continuous', backgroundColor: dark.backgroundColor, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.6 : pressed ? 0.85 : 1 })}
+        >
+          {busy ? <ActivityIndicator color={dark.color} /> : <Text style={{ color: dark.color, fontSize: 15, fontWeight: '800' }}>{t(action.label)}</Text>}
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** Tarjeta de una cuenta abierta: cuánto lleva y el botón de cobrar. */
+function AccountCard({ account, currency, primary, onCharge }: { account: TableAccount; currency: Intl.NumberFormat; primary: boolean; onCharge: () => void }) {
+  const { t } = useTranslation();
+  const theme = useEniuTheme();
+  const isDark = useColorScheme() === 'dark';
+  const live = account.orders.filter((order) => order.status !== 'cancelled').length;
+  const title = account.table.delivery ? t("A domicilio · {{name}}", { name: account.table.name ?? '' })
+    : account.table.takeaway ? t("Para llevar · {{name}}", { name: account.table.name ?? '' })
+      : t("Cuenta de la mesa");
+  const blocked = account.pending_orders > 0;
+  const dark = isDark ? { backgroundColor: theme.text, color: theme.background } : { backgroundColor: '#111111', color: '#FFFFFF' };
+  return (
+    <View style={{ ...cardStyle(theme, 20), padding: 14, gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <PlaceBadge table={account.table} />
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text numberOfLines={1} style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{title}</Text>
+          <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13 }}>
+            {live === 1 ? t("1 pedido") : t("{{count}} pedidos", { count: live })} · {t("abierta {{time}}", { time: elapsed(account.opened_at, t) })}
+          </Text>
+        </View>
+        <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{currency.format(Number(account.total))}</Text>
+      </View>
+      {blocked ? (
+        <Text style={{ color: theme.muted, fontSize: 13, textAlign: 'center' }}>{t("Acepta o rechaza los pedidos pendientes para cobrar la cuenta.")}</Text>
+      ) : primary ? (
+        <Button onPress={onCharge} style={{ minHeight: 44, borderRadius: 12 }}>{t("Cobrar")}</Button>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onCharge}
+          style={({ pressed }) => ({ minHeight: 44, borderRadius: 12, borderCurve: 'continuous', backgroundColor: dark.backgroundColor, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}
+        >
+          <Text style={{ color: dark.color, fontSize: 15, fontWeight: '800' }}>{t("Cobrar")}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
 
 export default function OrdersScreen() {
   const { t } = useTranslation();
   const theme = useEniuTheme();
   const topPadding = useScreenTopPadding();
   const { selectedBusiness } = useBusiness();
-  const { available, loaded, offline, accounts, ordering, refresh, setOrdering, setStatus, cancelItem, closeAccount, printProblem, dismissPrintProblem } = useOrders();
-  const printSettings = usePrintSettings();
+  const { available, loaded, offline, accounts, ordering, refresh, setOrdering, setStatus, closeAccount, printProblem, dismissPrintProblem } = useOrders();
   const push = usePushToggle();
-  const [lane, setLane] = useState<Lane>('pending');
+  const [segment, setSegment] = useState<Segment>('pending');
   const [channel, setChannel] = useState<Channel>('all');
   const [error, setError] = useState('');
   // La cuenta que se cobra se busca en vivo (si llega otro pedido, el total
   // cambia); el id guardado mantiene la hoja abierta en la pantalla del cambio.
   const [charging, setCharging] = useState<string | null>(null);
   const chargingAccount = charging ? accounts.find((account) => account.id === charging) ?? null : null;
-  const [chargingSnapshot, setChargingSnapshot] = useState<typeof accounts[number] | null>(null);
+  const [chargingSnapshot, setChargingSnapshot] = useState<TableAccount | null>(null);
   const currency = new Intl.NumberFormat(currentLocale(), { style: 'currency', currency: selectedBusiness?.currency || 'MXN' });
 
   // Filtro por tipo de pedido, como en el panel: sólo aparece si hay algo más
@@ -68,28 +166,26 @@ export default function OrdersScreen() {
 
   const entries = shown.flatMap((account) => account.orders.map((order) => ({ order, account })));
   const byLane = (target: Lane) => entries.filter(({ order }) => LANE_OF[order.status] === target);
-  const counts = { pending: byLane('pending').length, kitchen: byLane('kitchen').length, ready: byLane('ready').length };
+  const counts: Record<Segment, number> = { pending: byLane('pending').length, kitchen: byLane('kitchen').length, ready: byLane('ready').length, accounts: shown.length };
   // Por aceptar, lo más viejo primero; en las demás, lo más reciente arriba.
-  const visible = byLane(lane).sort((a, b) => (lane === 'pending' ? 1 : -1) * a.order.created_at.localeCompare(b.order.created_at));
+  const visible = segment === 'accounts' ? [] : byLane(segment).sort((a, b) => (segment === 'pending' ? 1 : -1) * a.order.created_at.localeCompare(b.order.created_at));
+  // Cuentas: la que lleva más tiempo abierta, primero.
+  const openAccounts = [...shown].sort((a, b) => a.opened_at.localeCompare(b.opened_at));
 
   const placeName = (table: TableLabel) => table.delivery ? t("A domicilio") : table.takeaway ? t("Para llevar") : t("Mesa {{number}}", { number: table.number });
-
-  // Imprimir a mano: con el filtro de estaciones vacío, sale el pedido completo.
-  async function printTicket(order: Order, table: TableLabel, reprint: boolean) {
-    setError('');
-    try {
-      await printOrderTicket({ order, table, businessName: selectedBusiness?.name ?? '', currency: selectedBusiness?.currency || 'MXN', reprint, manual: true });
-    } catch (reason) {
-      setError(printerProblem(t, reason));
-    }
-  }
 
   async function retryPrint() {
     if (!printProblem) return;
     const account = accounts.find((entry) => entry.orders.some((order) => order.id === printProblem.orderId));
     const order = account?.orders.find((entry) => entry.id === printProblem.orderId);
     dismissPrintProblem();
-    if (account && order) await printTicket(order, account.table, false);
+    if (!account || !order) return;
+    setError('');
+    try {
+      await printOrderTicket({ order, table: account.table, businessName: selectedBusiness?.name ?? '', currency: selectedBusiness?.currency || 'MXN', reprint: false, manual: true });
+    } catch (reason) {
+      setError(printerProblem(t, reason));
+    }
   }
 
   async function guarded(action: () => Promise<void>, fallback: string) {
@@ -97,60 +193,45 @@ export default function OrdersScreen() {
     try { await action(); } catch (requestError) { setError(requestError instanceof Error ? requestError.message : fallback); }
   }
 
-  function reject(order: Order) {
-    confirmAction({
-      title: t("¿Rechazar el pedido de {{name}}?", { name: order.diner_name }),
-      message: t("Se cancelan todos sus productos y no entra en la cuenta."),
-      confirmLabel: t("Rechazar"),
-      onConfirm: () => guarded(() => setStatus(order.id, 'cancelled'), t("No fue posible actualizar el pedido.")),
-    });
-  }
-
-
-  const lanes: { key: Lane; label: string }[] = [
+  const segments: { key: Segment; label: string }[] = [
     { key: 'pending', label: t("Por aceptar") },
     { key: 'kitchen', label: t("En cocina") },
     { key: 'ready', label: t("Listos") },
+    { key: 'accounts', label: t("Cuentas") },
   ];
-  const empty: Record<Lane, string> = {
+  const empty: Record<Segment, string> = {
     pending: t("Nada por aceptar. Te avisamos con un sonido cuando llegue un pedido."),
     kitchen: t("Nada en cocina ahora."),
     ready: t("Aún no hay pedidos listos."),
+    accounts: t("No hay cuentas abiertas."),
   };
 
   const planOff = ordering?.reason === 'plan' || !available;
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: topPadding, paddingBottom: 24, gap: 16 }}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: topPadding + 8, paddingBottom: 24, gap: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <Text accessibilityRole="header" style={{ color: theme.text, fontSize: 34, fontWeight: '900', letterSpacing: -1.2 }}>{t("Pedidos")}</Text>
-        {ordering && !planOff ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Text style={{ color: ordering.enabled ? theme.success : theme.muted, fontSize: 14, fontWeight: '800' }}>{ordering.enabled ? t("Recibiendo") : t("En pausa")}</Text>
-            <EniuSwitch value={ordering.enabled} onValueChange={(value) => guarded(() => setOrdering(value), t("No fue posible actualizar los pedidos."))} accessibilityLabel={t("Recibir pedidos")} />
-          </View>
+        <Text accessibilityRole="header" style={{ color: theme.text, fontSize: 32, fontWeight: '800', letterSpacing: -0.8 }}>{t("Pedidos")}</Text>
+        {available ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push('/(tabs)/(orders)/caja')}
+            style={({ pressed }) => ({ ...cardStyle(theme, 20), minHeight: 40, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}
+          >
+            <ReceiptIcon color={theme.text} size={17} />
+            <Text style={{ color: theme.text, fontSize: 14, fontWeight: '800' }}>{t("Caja")}</Text>
+          </Pressable>
         ) : null}
       </View>
 
-      {available ? (
-        <View style={{ ...cardStyle(theme, 16), overflow: 'hidden' }}>
-          {([
-            { href: '/(tabs)/(orders)/caja', title: t("Caja"), detail: t("Abrir, entradas y retiros, corte") },
-            { href: '/(tabs)/(orders)/mesas', title: t("Mesas y QR"), detail: t("Crear mesas y compartir su QR") },
-            { href: '/(tabs)/(orders)/para-llevar', title: t("Para llevar y a domicilio"), detail: ordering?.takeaway || ordering?.delivery ? t("Activados") : t("Desactivados") },
-            { href: '/(tabs)/(orders)/impresora', title: t("Impresora"), detail: printSettings.printer ? (printSettings.autoPrint ? t("Imprime al aceptar") : printSettings.printer.name) : t("Sin conectar") },
-          ] as const).map((entry, index) => (
-            <Pressable
-              key={entry.href}
-              accessibilityRole="link"
-              onPress={() => router.push(entry.href)}
-              style={({ pressed }) => ({ minHeight: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: index ? 1 : 0, borderTopColor: theme.border, opacity: pressed ? 0.75 : 1 })}
-            >
-              <Text style={{ flexShrink: 0, maxWidth: '62%', color: theme.text, fontSize: 16, fontWeight: '800' }}>{entry.title}</Text>
-              <Text numberOfLines={1} style={{ flex: 1, textAlign: 'right', color: theme.muted, fontSize: 14 }}>{entry.detail}</Text>
-              <ChevronRightIcon color={theme.muted} size={12} />
-            </Pressable>
-          ))}
+      {ordering && !planOff ? (
+        <View style={{ ...cardStyle(theme, 16), paddingVertical: 10, paddingLeft: 14, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: ordering.enabled ? theme.success : theme.danger }} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: theme.text, fontSize: 15, fontWeight: '800' }}>{ordering.enabled ? t("Recibiendo pedidos") : t("Pedidos en pausa")}</Text>
+            <Text style={{ color: theme.muted, fontSize: 12 }}>{ordering.enabled ? t("Tus clientes pueden pedir desde la mesa") : t("Tus clientes ven el menú, pero no pueden pedir")}</Text>
+          </View>
+          <EniuSwitch value={ordering.enabled} onValueChange={(value) => guarded(() => setOrdering(value), t("No fue posible actualizar los pedidos."))} accessibilityLabel={t("Recibir pedidos")} />
         </View>
       ) : null}
 
@@ -172,7 +253,7 @@ export default function OrdersScreen() {
           <Pressable accessibilityRole="link" onPress={() => router.push('/paywall')} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
         </View>
       ) : null}
-      {/* Se ofrece una vez; después queda el interruptor en Ajustes. */}
+      {/* Se ofrece una vez; después queda en Ajustes › Avisos. */}
       {!planOff && push.supported && push.preference === null ? (
         <View style={{ ...cardStyle(theme, 20), padding: 16, gap: 12 }}>
           <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{t("Recibe un aviso con cada pedido")}</Text>
@@ -181,11 +262,6 @@ export default function OrdersScreen() {
             <Button variant="secondary" onPress={push.dismiss} disabled={push.busy} style={{ flex: 1 }}>{t("Ahora no")}</Button>
             <Button onPress={push.enable} loading={push.busy} style={{ flex: 1 }}>{t("Activar avisos")}</Button>
           </View>
-        </View>
-      ) : null}
-      {ordering && !ordering.enabled && ordering.reason === 'paused' ? (
-        <View style={{ borderRadius: 16, padding: 14, backgroundColor: 'rgba(198,40,40,0.1)' }}>
-          <Text style={{ color: theme.danger, fontSize: 14, fontWeight: '700', lineHeight: 20 }}>{t("En pausa: tus clientes ven el menú, pero no pueden pedir.")}</Text>
         </View>
       ) : null}
       {offline ? <Feedback message={t("Sin conexión con el servidor. Reintentando…")} /> : null}
@@ -215,82 +291,65 @@ export default function OrdersScreen() {
         </ScrollView>
       ) : null}
 
+      {/* Cada segmento mide lo que su texto; el sobrante se reparte, así "Por aceptar" no se corta. */}
       {!planOff ? (
-        <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 8 }}>
-          {lanes.map((item) => {
-            const selected = item.key === lane;
-            const attention = item.key === 'pending' && counts.pending > 0;
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 2, padding: 4, borderRadius: 14, borderCurve: 'continuous', backgroundColor: theme.surfaceAlt }}>
+          {segments.map((item) => {
+            const selected = item.key === segment;
+            const urgent = item.key === 'pending' && counts.pending > 0;
             return (
               <Pressable
                 key={item.key}
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
                 accessibilityLabel={`${item.label}, ${counts[item.key]}`}
-                onPress={() => setLane(item.key)}
+                onPress={() => setSegment(item.key)}
                 style={({ pressed }) => ({
-                  flex: 1, height: 62, borderRadius: 16, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center',
-                  backgroundColor: selected ? theme.text : theme.surface,
-                  borderWidth: attention ? 2 : 1, borderColor: attention ? theme.yellow : theme.border,
+                  flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minHeight: 40, borderRadius: 11, borderCurve: 'continuous', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 4,
+                  backgroundColor: selected ? theme.surface : 'transparent',
+                  ...(selected ? { shadowColor: '#54460F', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 } : null),
                   opacity: pressed ? 0.8 : 1,
                 })}
               >
-                <Text style={{ color: selected ? theme.background : theme.text, fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] }}>{counts[item.key]}</Text>
-                <Text style={{ color: selected ? theme.background : theme.muted, fontSize: 12, fontWeight: '700' }}>{item.label}</Text>
+                <Text numberOfLines={1} style={{ flexShrink: 1, color: selected ? theme.text : theme.muted, fontSize: 12, fontWeight: '800', letterSpacing: -0.2 }}>{item.label}</Text>
+                <View style={{ minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: urgent ? theme.yellow : theme.border }}>
+                  <Text style={{ color: urgent ? theme.onYellow : theme.text, fontSize: 11, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{counts[item.key]}</Text>
+                </View>
               </Pressable>
             );
           })}
         </View>
       ) : null}
 
-      {planOff ? null : !loaded ? <LoadingState label={t("Cargando pedidos")} /> : visible.length ? (
-        <View style={{ gap: 14 }}>
+      {planOff ? null : !loaded ? <LoadingState label={t("Cargando pedidos")} /> : segment === 'accounts' ? (
+        openAccounts.length ? (
+          <View style={{ gap: 12 }}>
+            {openAccounts.map((account, index) => (
+              <AccountCard
+                key={account.id}
+                account={account}
+                currency={currency}
+                // Amarillo sólo en la primera: un amarillo por pantalla.
+                primary={index === 0}
+                onCharge={() => { setChargingSnapshot(account); setCharging(account.id); }}
+              />
+            ))}
+          </View>
+        ) : <EmptyLane text={empty.accounts} />
+      ) : visible.length ? (
+        <View style={{ gap: 12 }}>
           {visible.map(({ order, account }) => (
-            <OrderTicket
+            <OrderCard
               key={order.id}
               order={order}
-              table={account.table}
+              account={account}
               currency={currency}
               onAdvance={(status) => guarded(() => setStatus(order.id, status), t("No fue posible actualizar el pedido."))}
-              onReject={() => reject(order)}
-              onRemoveItem={(item) => guarded(() => cancelItem(order.id, item.id), t("No fue posible cancelar el producto."))}
-              // Si se imprime al aceptar, lo que se pide a mano es una reimpresión.
-              onPrint={printSettings.printer ? () => printTicket(order, account.table, printSettings.autoPrint) : undefined}
             />
           ))}
         </View>
-      ) : (
-        <View style={{ borderRadius: 20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: theme.border, padding: 24, alignItems: 'center' }}>
-          <Text style={{ color: theme.muted, fontSize: 15, textAlign: 'center', lineHeight: 21 }}>{empty[lane]}</Text>
-        </View>
-      )}
+      ) : <EmptyLane text={empty[segment]} />}
 
-      {/* Fuera del diseño: sin esto, desde el teléfono no había forma de cerrar
-          una cuenta y la siguiente mesa se sumaría a la anterior. */}
-      {!planOff && lane === 'ready' && shown.length ? (
-        <View style={{ gap: 8, marginTop: 8 }}>
-          <Text accessibilityRole="header" style={{ color: theme.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase', paddingHorizontal: 4 }}>{t("Cuentas abiertas")}</Text>
-          <View style={{ ...cardStyle(theme, 20), overflow: 'hidden' }}>
-            {shown.map((account, index) => (
-              <View key={account.id} style={{ minHeight: 68, paddingHorizontal: 14, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: index ? 1 : 0, borderTopColor: theme.border }}>
-                <MesaBadge number={account.table.number} takeaway={account.table.takeaway} delivery={Boolean(account.table.delivery)} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{currency.format(Number(account.total))}</Text>
-                  <Text style={{ color: theme.muted, fontSize: 13 }}>{account.pending_orders ? t("Tiene pedidos por aceptar") : account.table.delivery ? t("A domicilio · {{name}}", { name: account.table.name ?? '' }) : account.table.takeaway ? t("Para llevar · {{name}}", { name: account.table.name ?? '' }) : t("Cuenta de la mesa")}</Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityHint={account.pending_orders ? t("Acepta o rechaza los pedidos pendientes para cobrar la cuenta.") : undefined}
-                  disabled={account.pending_orders > 0}
-                  onPress={() => { setChargingSnapshot(account); setCharging(account.id); }}
-                  style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 18, borderRadius: 12, backgroundColor: theme.text, justifyContent: 'center', opacity: account.pending_orders ? 0.35 : pressed ? 0.75 : 1 })}
-                >
-                  <Text style={{ color: theme.background, fontSize: 15, fontWeight: '800' }}>{t("Cobrar")}</Text>
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
       {charging && selectedBusiness && (chargingAccount ?? chargingSnapshot) ? (
         <CheckoutSheet
           key={charging}
@@ -303,5 +362,14 @@ export default function OrdersScreen() {
         />
       ) : null}
     </ScrollView>
+  );
+}
+
+function EmptyLane({ text }: { text: string }) {
+  const theme = useEniuTheme();
+  return (
+    <View style={{ borderRadius: 20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: theme.fieldBorder, padding: 24, alignItems: 'center' }}>
+      <Text style={{ color: theme.muted, fontSize: 15, textAlign: 'center', lineHeight: 21 }}>{text}</Text>
+    </View>
   );
 }

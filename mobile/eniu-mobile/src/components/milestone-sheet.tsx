@@ -55,7 +55,7 @@ export function MilestoneSheet({ visible, milestone, catalogueName, isPublished,
           >
             <Text style={{ color: '#FFE05A', fontWeight: '700', fontSize: 15 }}>{t("Compartir el logro")}</Text>
           </Pressable>
-          <Pressable onPress={onDismiss} style={({ pressed }) => ({ height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+          <Pressable accessibilityRole="button" onPress={onDismiss} style={({ pressed }) => ({ height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
             <Text style={{ color: '#2A2A2A', fontWeight: '600', fontSize: 14 }}>{t("Seguir")}</Text>
           </Pressable>
         </View>

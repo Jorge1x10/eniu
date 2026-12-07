@@ -6,13 +6,15 @@ import { useTranslation } from 'react-i18next';
 
 import { EniuSwitch } from '@/components/ui/eniu-switch';
 import { GroupedList, ListRow } from '@/components/ui/grouped-list';
-import { BellIcon, ChevronRightIcon, ClockIcon, GlobeIcon, HelpIcon, LockIcon, MoonIcon, StoreIcon } from '@/components/ui/icons';
+import { BellIcon, ChevronRightIcon, ClockIcon, GlobeIcon, HelpIcon, LockIcon, MoonIcon, PrinterIcon, QrIcon, ReceiptIcon, StoreIcon } from '@/components/ui/icons';
 import { useEniuTheme } from '@/constants/eniu-theme';
 import { useScreenTopPadding } from '@/constants/layout';
 import { useAuth } from '@/features/auth/auth-context';
 import { usePlan } from '@/features/auth/use-plan';
 import { useBusiness } from '@/features/business/business-context';
 import { getOrderSoundEnabled, setOrderSoundEnabled } from '@/features/orders/order-sound';
+import { useOrders } from '@/features/orders/orders-context';
+import { usePrintSettings } from '@/features/printing/print-settings';
 import { usePushToggle } from '@/features/push/use-push';
 import { getMilestoneNotificationsEnabled, setMilestoneNotificationsEnabled } from '@/features/milestones/milestone-store';
 import { useLanguage } from '@/i18n/language-context';
@@ -39,6 +41,8 @@ export default function SettingsScreen() {
   const { language, changeLanguage, isSaving: isSavingLanguage } = useLanguage();
   const { limits } = usePlan();
   const push = usePushToggle();
+  const { ordering } = useOrders();
+  const printSettings = usePrintSettings();
   const [milestones, setMilestones] = useState(true);
   const [orderSound, setOrderSound] = useState(true);
   useEffect(() => { getOrderSoundEnabled().then(setOrderSound); }, []);
@@ -101,6 +105,14 @@ export default function SettingsScreen() {
         <GroupedList title={t("Negocio")}>
           <ListRow icon={<StoreIcon color={theme.onYellow} size={18} />} title={t("Mi negocio")} value={selectedBusiness.name} onPress={() => router.push('/(tabs)/(settings)/business-profile')} />
           <ListRow icon={<ClockIcon color={theme.onYellow} size={18} />} title={t("Moneda y horario")} value={`${selectedBusiness.currency || 'MXN'} · ${cityOf(selectedBusiness.timezone)}`} onPress={() => router.push('/(tabs)/(settings)/regional')} />
+        </GroupedList>
+      ) : null}
+
+      {selectedBusiness && limits.allow_orders ? (
+        <GroupedList title={t("Pedidos")}>
+          <ListRow icon={<QrIcon color={theme.onYellow} size={18} />} title={t("Mesas y QR")} subtitle={t("Crear mesas y compartir su QR")} onPress={() => router.push('/(tabs)/(orders)/mesas')} />
+          <ListRow icon={<ReceiptIcon color={theme.onYellow} size={18} />} title={t("Para llevar y a domicilio")} value={ordering?.takeaway || ordering?.delivery ? t("Activados") : t("Desactivados")} onPress={() => router.push('/(tabs)/(orders)/para-llevar')} />
+          <ListRow icon={<PrinterIcon color={theme.onYellow} size={18} />} title={t("Impresora")} value={printSettings.printer ? (printSettings.autoPrint ? t("Imprime al aceptar") : printSettings.printer.name) : t("Sin conectar")} onPress={() => router.push('/(tabs)/(orders)/impresora')} />
         </GroupedList>
       ) : null}
 
