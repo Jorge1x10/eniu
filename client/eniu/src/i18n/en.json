@@ -1147,5 +1147,17 @@
   "No se pudo actualizar. Revisa el internet e inténtalo otra vez.": "Couldn't update. Check the internet connection and try again.",
   "Más tarde": "Later",
   "Descarga de la actualización": "Update download",
-  "Actualizar y reiniciar": "Update and restart"
+  "Actualizar y reiniciar": "Update and restart",
+  "Abierto · Cierra a las {{time}}": "Open · Closes at {{time}}",
+  "Cerrado": "Closed",
+  "Cerrado · Abre hoy a las {{time}}": "Closed · Opens today at {{time}}",
+  "Cerrado · Abre mañana a las {{time}}": "Closed · Opens tomorrow at {{time}}",
+  "Cerrado · Abre {{day}} a las {{time}}": "Closed · Opens {{day}} at {{time}}",
+  "el lunes": "on Monday",
+  "el martes": "on Tuesday",
+  "el miércoles": "on Wednesday",
+  "el jueves": "on Thursday",
+  "el viernes": "on Friday",
+  "el sábado": "on Saturday",
+  "el domingo": "on Sunday"
 }

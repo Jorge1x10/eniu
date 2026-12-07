@@ -59,7 +59,7 @@ def edit_business(business_id):
 
     allowed_fields = {
         "name", "description", "phone", "whatsapp", "address", "currency",
-        "timezone", "website", "is_active", "remove_photo",
+        "timezone", "website", "is_active", "remove_photo", "opening_hours",
     }
     unknown_fields = set(data) - allowed_fields
     if unknown_fields:

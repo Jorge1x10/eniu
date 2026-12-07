@@ -14,6 +14,14 @@ from app.database.basemodel import BaseModel, UUID
 
 PLATFORMS = ("ios", "android")
 
+# Qué avisos quiere cada teléfono: el de la caja quiere los pedidos nuevos;
+# el del mesero, los listos para llevar a la mesa. Todos empiezan encendidos.
+PREFERENCES = {
+    "orders": "notify_orders",       # pedido nuevo
+    "ready": "notify_ready",         # pedido listo para entregar
+    "milestones": "notify_milestones",  # el menú llegó a una meta de vistas
+}
+
 
 class PushDevice(BaseModel):
     __tablename__ = "push_devices"
@@ -22,3 +30,9 @@ class PushDevice(BaseModel):
     token = db.Column(db.String(255), nullable=False, unique=True)
     platform = db.Column(db.String(10), nullable=False)
     last_seen_at = db.Column(db.DateTime(timezone=True), nullable=False)
+    notify_orders = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
+    notify_ready = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
+    notify_milestones = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
+
+    def preferences(self):
+        return {key: bool(getattr(self, column)) for key, column in PREFERENCES.items()}

@@ -34,7 +34,7 @@ from app.modules.catalogue.model import Catalogue
 from app.modules.category.model import Category
 from app.modules.catalogue.services import _business_access
 from app.modules.products.model import Product
-from app.modules.push.services import notify_new_order
+from app.modules.push.services import notify_new_order, notify_order_ready
 from app.shared.i18n import _
 
 from .model import (
@@ -856,6 +856,8 @@ def update_order_status(owner_id, business_id, order_id, status):
         db.session.flush()
         _touch(business.id, order.account)
         db.session.commit()
+        if status == "ready":
+            notify_order_ready(order)
         return {"order": order_payload(order, for_business=True)}, 200
     except SQLAlchemyError as error:
         db.session.rollback()

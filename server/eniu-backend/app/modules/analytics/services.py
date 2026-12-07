@@ -7,6 +7,7 @@ from sqlalchemy import Date, Integer, cast, distinct, func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.database.db import db
+from app.modules.push.services import check_views_milestone
 from app.modules.analytics.model import AnalyticsEvent
 from app.modules.billing.guards import ensure_analytics_access, ensure_analytics_summary_access
 from app.modules.analytics.security import protected_value, secure_equal, tracking_key
@@ -142,6 +143,8 @@ def record_events(public_slug, payload):
         if statement is not None:
             db.session.execute(statement)
         db.session.commit()
+        if any(item["event_type"] == "menu_view" for item in unique_values.values()):
+            check_views_milestone(catalogue)
         return None, 204
     except AnalyticsValidationError as error:
         db.session.rollback()

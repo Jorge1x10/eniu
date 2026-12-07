@@ -133,6 +133,18 @@ _EN = {
     "Nuevo pedido para llevar": "New pickup order",
     "Nuevo pedido · Mesa {number}": "New order · Table {number}",
     "Nuevo pedido · Mesa {number} · {name}": "New order · Table {number} · {name}",
+    "Pedido listo · Mesa {number}": "Order ready · Table {number}",
+    "Listo para enviar · {name}": "Ready to send out · {name}",
+    "Listo para entregar · {name}": "Ready for pickup · {name}",
+    "¡Primera visita a tu menú!": "Your menu's first visit!",
+    "Alguien acaba de abrir {menu}.": "Someone just opened {menu}.",
+    "Tu menú llegó a {count} vistas": "Your menu reached {count} views",
+    "{menu} ya suma {count} vistas. Siguen llegando clientes.": "{menu} now has {count} views. Customers keep coming.",
+    "Las preferencias de avisos no son válidas": "The notification preferences aren't valid",
+    "Este teléfono no tiene los avisos activados": "This phone doesn't have notifications turned on",
+    "No fue posible guardar tus avisos": "We couldn't save your notification settings",
+    "El horario no es válido": "The opening hours aren't valid",
+    "El horario no es válido: revisa que cada turno tenga hora de abrir y de cerrar en formato HH:MM": "The opening hours aren't valid: check that each shift has an opening and closing time in HH:MM format",
 
     # --- Versión de la app ---------------------------------------------------
     "Hay una versión nueva de Eniu. Actualiza la app para seguir usándola.": (
