@@ -122,6 +122,14 @@ equipo.
   sesiones en la app; filtro de agotados y "Marcar agotado" a un clic en el
   panel (y chip "Agotados" en la app); sonido de pedido nuevo en la app, con
   interruptor en Ajustes.
+- ~~Rediseño v3 de la app~~: hecho, a partir del diseño de Claude Design.
+  Barra de pestañas flotante, Inicio, Pedidos, Comanda, Cobrar, Caja, Menús
+  (los productos se editan dentro del menú), Diseño y plantilla, Analíticas,
+  Ajustes y Plan (sin prueba gratis). Lo nuevo que el diseño prometía:
+  avisos de pedido listo y de metas de vistas, con lo que recibe cada
+  teléfono en Ajustes › Avisos, y horario de atención por día ("Abierto ·
+  Cierra a las 23:00" en el menú). No hay estado "Entregado": lo listo se
+  cobra en Cobrar y lo de domicilio pasa por "Salió a entregar".
 - ~~La app al nivel del panel~~: hecho (estadísticas de pedidos, "Pedidos
   hoy", filtro por tipo de pedido y ajuste de para llevar y a domicilio).
   La comanda impresa llegó con el Bluetooth de 58 mm. Lo que sigue sólo en
