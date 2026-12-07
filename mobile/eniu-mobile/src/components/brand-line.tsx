@@ -76,3 +76,12 @@ export function DrawingBrandLine({ color, width, height, strokeWidth = 3.4, styl
     </View>
   );
 }
+
+/** La marca: la mano oscura sobre el cuadro amarillo, como el ícono de la app. */
+export function BrandMark({ size = 36 }: { size?: number }) {
+  return (
+    <View accessible accessibilityLabel="Eniu" style={{ width: size, height: size, borderRadius: size * 0.28, borderCurve: 'continuous', backgroundColor: '#FFE05A', alignItems: 'center', justifyContent: 'center' }}>
+      <BrandLine color="#111111" width={size * 0.67} height={size * 0.67} strokeWidth={6} withTail={false} />
+    </View>
+  );
+}

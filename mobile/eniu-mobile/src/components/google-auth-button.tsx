@@ -53,7 +53,7 @@ export function GoogleAuthButton({ mode, compact, style }: { mode: 'login' | 're
     } finally { setLoading(false); }
   }
 
-  const label = loading ? t("Conectando…") : compact ? t("Con Google") : t("Continuar con Google");
+  const label = loading ? t("Conectando…") : compact ? "Google" : t("Continuar con Google");
   return (
     <View style={[{ gap: 12 }, style]}>
       <Pressable
@@ -62,7 +62,7 @@ export function GoogleAuthButton({ mode, compact, style }: { mode: 'login' | 're
         accessibilityState={{ disabled: loading, busy: loading }}
         onPress={authenticate}
         disabled={loading}
-        style={({ pressed }) => ({ height: 50, borderRadius: 14, borderCurve: 'continuous', borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 12, opacity: loading ? 0.55 : pressed ? 0.72 : 1 })}
+        style={({ pressed }) => ({ height: 52, borderRadius: 16, borderCurve: 'continuous', borderWidth: 1.5, borderColor: theme.fieldBorder, backgroundColor: theme.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 12, opacity: loading ? 0.55 : pressed ? 0.72 : 1 })}
       >
         <View style={{ width: 25, height: 25, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' }}><Text style={{ color: '#4285F4', fontWeight: '900', fontSize: 17 }}>G</Text></View>
         <Text numberOfLines={1} style={{ flexShrink: 1, color: theme.text, fontSize: 15, fontWeight: '700' }}>{label}</Text>

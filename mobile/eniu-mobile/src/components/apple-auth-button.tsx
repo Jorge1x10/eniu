@@ -15,9 +15,9 @@ function joinName(fullName: AppleAuthentication.AppleAuthenticationCredential['f
 
 /**
  * Devuelve `null` en Android o si Apple no está disponible: la fila que lo
- * contiene debe verse bien sólo con Google. `compact` es para ir en fila.
+ * contiene debe verse bien sin él.
  */
-export function AppleAuthButton({ mode, style }: { mode: 'login' | 'register'; /** Va en fila; hoy usa el mismo tipo `CONTINUE`. */ compact?: boolean; style?: StyleProp<ViewStyle> }) {
+export function AppleAuthButton({ mode, height = 52, style }: { mode: 'login' | 'register'; /** 56 en Bienvenida, junto a "Crear mi cuenta"; 52 en fila con Google. */ height?: number; style?: StyleProp<ViewStyle> }) {
   const { t } = useTranslation();
 
   const scheme = useColorScheme();
@@ -63,8 +63,8 @@ export function AppleAuthButton({ mode, style }: { mode: 'login' | 'register'; /
       <AppleAuthentication.AppleAuthenticationButton
         buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
         buttonStyle={scheme === 'dark' ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-        cornerRadius={14}
-        style={{ height: 50 }}
+        cornerRadius={16}
+        style={{ height }}
         onPress={authenticate}
       />
       <Feedback message={error} />
