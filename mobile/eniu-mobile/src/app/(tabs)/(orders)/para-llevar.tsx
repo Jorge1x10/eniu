@@ -174,7 +174,7 @@ function DeliveryForm({ businessId, locked, onSaved }: { businessId: string; loc
         </View>
         <EniuSwitch value={form.enabled} disabled={locked && !form.enabled} onValueChange={(enabled) => update({ enabled })} accessibilityLabel={t("Entregar a domicilio")} />
       </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
         <View style={{ flex: 1 }}><AmountInput label={t("Costo de envío")} value={form.fee} onChangeText={(fee) => update({ fee })} placeholder="0.00" invalid={feeCents === null} /></View>
         <View style={{ flex: 1 }}><AmountInput label={t("Pedido mínimo (opcional)")} value={form.minOrder} onChangeText={(minOrder) => update({ minOrder })} placeholder={t("Sin mínimo")} invalid={form.minOrder.trim() !== '' && minCents === null} /></View>
       </View>

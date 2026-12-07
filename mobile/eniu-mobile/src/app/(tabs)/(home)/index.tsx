@@ -318,7 +318,7 @@ export default function HomeScreen() {
     else router.push('/(tabs)/(menus)');
   }
   function goToProducts() {
-    if (selectedCatalogue) router.push({ pathname: '/(tabs)/(menus)/[catalogueId]/products', params: { catalogueId: selectedCatalogue.id } });
+    if (selectedCatalogue) router.push({ pathname: '/(tabs)/(menus)/[catalogueId]', params: { catalogueId: selectedCatalogue.id } });
   }
   function share() {
     if (publicUrl && selectedCatalogue) Share.share({ title: selectedCatalogue.name, message: `${publicUrl}?src=share`, url: `${publicUrl}?src=share` });

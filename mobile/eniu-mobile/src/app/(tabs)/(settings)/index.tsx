@@ -1,35 +1,24 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Text, useColorScheme, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { EniuSwitch } from '@/components/ui/eniu-switch';
 import { GroupedList, ListRow } from '@/components/ui/grouped-list';
 import { BellIcon, ChevronRightIcon, ClockIcon, GlobeIcon, HelpIcon, LockIcon, MoonIcon, PrinterIcon, QrIcon, ReceiptIcon, StoreIcon } from '@/components/ui/icons';
-import { useEniuTheme } from '@/constants/eniu-theme';
+import { cardStyle, useEniuTheme } from '@/constants/eniu-theme';
 import { useScreenTopPadding } from '@/constants/layout';
 import { useAuth } from '@/features/auth/auth-context';
 import { usePlan } from '@/features/auth/use-plan';
 import { useBusiness } from '@/features/business/business-context';
-import { getOrderSoundEnabled, setOrderSoundEnabled } from '@/features/orders/order-sound';
 import { useOrders } from '@/features/orders/orders-context';
 import { usePrintSettings } from '@/features/printing/print-settings';
 import { usePushToggle } from '@/features/push/use-push';
-import { getMilestoneNotificationsEnabled, setMilestoneNotificationsEnabled } from '@/features/milestones/milestone-store';
 import { useLanguage } from '@/i18n/language-context';
 
 const LANGUAGE_OPTIONS = [
   { code: 'es', label: 'Español' },
   { code: 'en', label: 'English' },
 ] as const;
-
-/** "CDMX" en vez de "America/Mexico_City": la ciudad es lo que se reconoce. */
-function cityOf(timezone?: string | null) {
-  if (!timezone) return '';
-  if (timezone === 'America/Mexico_City') return 'CDMX';
-  return timezone.split('/').pop()?.replace(/_/g, ' ') ?? timezone;
-}
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
@@ -43,13 +32,6 @@ export default function SettingsScreen() {
   const push = usePushToggle();
   const { ordering } = useOrders();
   const printSettings = usePrintSettings();
-  const [milestones, setMilestones] = useState(true);
-  const [orderSound, setOrderSound] = useState(true);
-  useEffect(() => { getOrderSoundEnabled().then(setOrderSound); }, []);
-  useEffect(() => { getMilestoneNotificationsEnabled().then(setMilestones); }, []);
-
-  async function toggleMilestones(value: boolean) { setMilestones(value); await setMilestoneNotificationsEnabled(value); }
-
   function confirmLogout() {
     // En web `Alert` no muestra botones; allí se confirma con el diálogo del navegador.
     if (Platform.OS === 'web') {
@@ -63,60 +45,66 @@ export default function SettingsScreen() {
   }
 
   const name = user?.name || user?.username || '';
-  const accountCard = isDark ? theme.surfaceAlt : theme.authHero;
-  const onCard = isDark ? theme.text : theme.heroText;
-  const onCardMuted = isDark ? theme.muted : theme.heroMuted;
+  const paid = Boolean(user?.plan?.has_access);
+  // Con horario, si está abierto ahora; sin horario, la moneda.
+  const hoursValue = selectedBusiness?.open_status
+    ? (selectedBusiness.open_status.is_open ? t("Abierto") : t("Cerrado"))
+    : selectedBusiness?.currency || 'MXN';
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: topPadding, paddingBottom: 24, gap: 20 }}>
-      <Text accessibilityRole="header" style={{ color: theme.text, fontSize: 34, fontWeight: '900', letterSpacing: -1.2 }}>{t("Ajustes")}</Text>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: topPadding, paddingBottom: 24, gap: 16 }}>
+      <Text accessibilityRole="header" style={{ color: theme.text, fontSize: 32, fontWeight: '800', letterSpacing: -0.8 }}>{t("Ajustes")}</Text>
 
-      <View style={{ borderRadius: 22, borderCurve: 'continuous', backgroundColor: accountCard, overflow: 'hidden' }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("{{name}}. Perfil y cuenta", { name })}
-          onPress={() => router.push('/(tabs)/(settings)/profile')}
-          style={({ pressed }) => ({ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.8 : 1 })}
-        >
-          <View style={{ width: 52, height: 52, borderRadius: 99, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.yellow }}>
-            <Text style={{ color: theme.onYellow, fontSize: 22, fontWeight: '900' }}>{(name || 'E').charAt(0).toUpperCase()}</Text>
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <Text numberOfLines={1} style={{ color: onCard, fontSize: 18, fontWeight: '800' }}>{name}</Text>
-            <Text style={{ color: onCardMuted, fontSize: 13 }}>{t("Perfil y cuenta")}</Text>
-          </View>
-          <ChevronRightIcon color={onCardMuted} size={12} />
-        </Pressable>
-        <View style={{ height: 1, backgroundColor: isDark ? theme.border : 'rgba(251,247,236,0.1)' }} />
-        <View style={{ paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Text style={{ flex: 1, color: onCard, fontSize: 15, fontWeight: '700' }}>{user?.plan?.name || t("Plan gratuito")}</Text>
-          {user?.plan?.has_access ? (
-            <Text style={{ color: onCardMuted, fontSize: 13 }}>{t("Activo")}</Text>
-          ) : (
-            <Pressable accessibilityRole="button" onPress={() => router.push('/paywall')} style={({ pressed }) => ({ minHeight: 36, paddingHorizontal: 14, borderRadius: 99, backgroundColor: theme.yellow, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-              <Text style={{ color: theme.onYellow, fontSize: 14, fontWeight: '800' }}>{t("Mejorar plan")}</Text>
-            </Pressable>
-          )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("{{name}}. Perfil y cuenta", { name })}
+        onPress={() => router.push('/(tabs)/(settings)/profile')}
+        style={({ pressed }) => ({ ...cardStyle(theme, 22), paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.8 : 1 })}
+      >
+        <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? theme.surfaceAlt : '#111111' }}>
+          <Text style={{ color: theme.yellow, fontSize: 22, fontWeight: '800' }}>{(name || 'E').charAt(0).toUpperCase()}</Text>
         </View>
-      </View>
-      {user?.plan?.has_access ? <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18, marginTop: -10, paddingHorizontal: 4 }}>{t("Administra o cancela tu suscripción desde los ajustes de suscripciones de tu dispositivo.")}</Text> : null}
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text numberOfLines={1} style={{ color: theme.text, fontSize: 17, fontWeight: '800' }}>{name}</Text>
+          <Text style={{ color: theme.muted, fontSize: 13 }}>{t("Perfil y cuenta")}</Text>
+        </View>
+        <ChevronRightIcon color={theme.muted} size={12} />
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/paywall')}
+        style={({ pressed }) => ({ borderRadius: 22, borderCurve: 'continuous', backgroundColor: isDark ? theme.heroCard : theme.hero, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.9 : 1 })}
+      >
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={{ color: theme.heroMuted, fontSize: 12, fontWeight: '700' }}>{user?.plan?.name || t("Plan gratuito")}</Text>
+          <Text style={{ color: theme.heroText, fontSize: 16, fontWeight: '800', lineHeight: 21 }}>{paid ? t("Tu plan está activo") : t("Recibe pedidos y cobra desde la mesa")}</Text>
+        </View>
+        {paid ? <ChevronRightIcon color={theme.heroMuted} size={12} /> : (
+          <View style={{ height: 40, paddingHorizontal: 14, borderRadius: 12, backgroundColor: theme.yellow, justifyContent: 'center' }}>
+            <Text style={{ color: theme.onYellow, fontSize: 14, fontWeight: '800' }}>{t("Mejorar plan")}</Text>
+          </View>
+        )}
+      </Pressable>
+      {paid ? <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18, marginTop: -6, paddingHorizontal: 4 }}>{t("Administra o cancela tu suscripción desde los ajustes de suscripciones de tu dispositivo.")}</Text> : null}
 
       {selectedBusiness ? (
         <GroupedList title={t("Negocio")}>
           <ListRow icon={<StoreIcon color={theme.onYellow} size={18} />} title={t("Mi negocio")} value={selectedBusiness.name} onPress={() => router.push('/(tabs)/(settings)/business-profile')} />
-          <ListRow icon={<ClockIcon color={theme.onYellow} size={18} />} title={t("Moneda y horario")} value={`${selectedBusiness.currency || 'MXN'} · ${cityOf(selectedBusiness.timezone)}`} onPress={() => router.push('/(tabs)/(settings)/regional')} />
+          {limits.allow_orders ? <ListRow icon={<QrIcon color={theme.onYellow} size={18} />} title={t("Mesas y QR")} onPress={() => router.push('/(tabs)/(orders)/mesas')} /> : null}
+          <ListRow icon={<ClockIcon color={theme.onYellow} size={18} />} title={t("Moneda y horario")} value={hoursValue} onPress={() => router.push('/(tabs)/(settings)/regional')} />
         </GroupedList>
       ) : null}
 
       {selectedBusiness && limits.allow_orders ? (
         <GroupedList title={t("Pedidos")}>
-          <ListRow icon={<QrIcon color={theme.onYellow} size={18} />} title={t("Mesas y QR")} subtitle={t("Crear mesas y compartir su QR")} onPress={() => router.push('/(tabs)/(orders)/mesas')} />
           <ListRow icon={<ReceiptIcon color={theme.onYellow} size={18} />} title={t("Para llevar y a domicilio")} value={ordering?.takeaway || ordering?.delivery ? t("Activados") : t("Desactivados")} onPress={() => router.push('/(tabs)/(orders)/para-llevar')} />
           <ListRow icon={<PrinterIcon color={theme.onYellow} size={18} />} title={t("Impresora")} value={printSettings.printer ? (printSettings.autoPrint ? t("Imprime al aceptar") : printSettings.printer.name) : t("Sin conectar")} onPress={() => router.push('/(tabs)/(orders)/impresora')} />
         </GroupedList>
       ) : null}
 
       <GroupedList title={t("Aplicación")}>
+        <ListRow icon={<BellIcon color={theme.onYellow} size={18} />} title={t("Avisos")} value={push.supported ? (push.preference === 'on' ? t("Activos") : t("Apagados")) : undefined} onPress={() => router.push('/(tabs)/(settings)/avisos')} />
         <ListRow
           icon={<GlobeIcon color={theme.onYellow} size={18} />}
           title={t("Idioma")}
@@ -141,35 +129,13 @@ export default function SettingsScreen() {
           )}
         />
         <ListRow icon={<MoonIcon color={theme.onYellow} size={18} />} title={t("Apariencia")} value={t("Automática")} />
-        {limits.allow_orders ? (
-          <ListRow
-            icon={<BellIcon color={theme.onYellow} size={18} />}
-            title={t("Sonido de pedidos nuevos")}
-            subtitle={t("Con la app abierta, aunque el teléfono esté en silencio")}
-            trailing={<EniuSwitch value={orderSound} onValueChange={(value) => { setOrderSound(value); setOrderSoundEnabled(value); }} accessibilityLabel={t("Sonido de pedidos nuevos")} />}
-          />
-        ) : null}
-        {push.supported && limits.allow_orders ? (
-          <ListRow
-            icon={<BellIcon color={theme.onYellow} size={18} />}
-            title={t("Avisos de pedidos")}
-            subtitle={t("Uno por cada pedido nuevo, aunque la app esté cerrada")}
-            trailing={<EniuSwitch value={push.preference === 'on'} disabled={push.busy || push.preference === undefined} onValueChange={(value) => (value ? push.enable() : push.disable())} accessibilityLabel={t("Avisos de pedidos")} />}
-          />
-        ) : null}
-        <ListRow
-          icon={<BellIcon color={theme.onYellow} size={18} />}
-          title={t("Avisos de logros")}
-          subtitle={t("Cuando alcances una meta de vistas")}
-          trailing={<EniuSwitch value={milestones} onValueChange={toggleMilestones} accessibilityLabel={t("Avisos de logros")} />}
-        />
+        <ListRow icon={<HelpIcon color={theme.onYellow} size={18} />} title={t("Ayuda y soporte")} onPress={() => router.push('/(tabs)/(settings)/help')} />
+        <ListRow icon={<LockIcon color={theme.onYellow} size={16} />} title={t("Contraseña y sesiones")} onPress={() => router.push('/(tabs)/(settings)/password')} />
       </GroupedList>
 
-      <GroupedList>
-        <ListRow icon={<LockIcon color={theme.onYellow} size={16} />} title={t("Contraseña y sesiones")} onPress={() => router.push('/(tabs)/(settings)/password')} />
-        <ListRow icon={<HelpIcon color={theme.onYellow} size={18} />} title={t("Ayuda y soporte")} onPress={() => router.push('/(tabs)/(settings)/help')} />
-        <ListRow title={t("Cerrar sesión")} destructive onPress={confirmLogout} />
-      </GroupedList>
+      <Pressable accessibilityRole="button" onPress={confirmLogout} style={({ pressed }) => ({ height: 52, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+        <Text style={{ color: theme.danger, fontSize: 16, fontWeight: '700' }}>{t("Cerrar sesión")}</Text>
+      </Pressable>
 
       {/* La versión es lo primero que se pide al reportar un fallo. */}
       <Text style={{ color: theme.muted, fontSize: 13, textAlign: 'center' }}>{t("Eniu · versión {{version}}", { version: Constants.expoConfig?.version ?? '—' })}</Text>

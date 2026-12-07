@@ -25,6 +25,31 @@ const TOKEN_KEY = 'eniu.push.token';
 const ANDROID_CHANNEL = 'orders';
 
 export type PushPreference = 'on' | 'off' | null;
+/** Qué avisos recibe este teléfono (`PushDevice.preferences()` en el backend). */
+export type PushKinds = { orders: boolean; ready: boolean; milestones: boolean };
+const KINDS_KEY = 'eniu.push.kinds';
+const DEFAULT_KINDS: PushKinds = { orders: true, ready: true, milestones: true };
+
+export async function getPushKinds(): Promise<PushKinds> {
+  try {
+    const stored = JSON.parse((await localStore.getItem(KINDS_KEY)) ?? 'null') as Partial<PushKinds> | null;
+    return { ...DEFAULT_KINDS, ...(stored ?? {}) };
+  } catch {
+    return DEFAULT_KINDS;
+  }
+}
+
+/**
+ * Cambia un tipo de aviso. Se guarda en el teléfono y, si ya está registrado,
+ * también en el backend; si no, viaja la próxima vez que se registre.
+ */
+export async function setPushKind(kind: keyof PushKinds, value: boolean) {
+  const kinds = { ...(await getPushKinds()), [kind]: value };
+  await localStore.setItem(KINDS_KEY, JSON.stringify(kinds));
+  const token = await localStore.getItem(TOKEN_KEY);
+  if (token) await api.patch('push/devices', { token, preferences: { [kind]: value } });
+  return kinds;
+}
 export type EnableResult = 'enabled' | 'denied' | 'unsupported';
 
 // Con la app abierta el aviso también se muestra (quien está en Menús o en
@@ -72,7 +97,7 @@ async function expoToken() {
 async function register() {
   await ensureAndroidChannel();
   const token = await expoToken();
-  await api.post('push/devices', { token, platform: Platform.OS });
+  await api.post('push/devices', { token, platform: Platform.OS, preferences: await getPushKinds() });
   await localStore.setItem(TOKEN_KEY, token);
 }
 

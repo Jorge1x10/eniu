@@ -14,6 +14,7 @@ export default function SettingsLayout() {
       <Stack.Screen name="password" options={{ title: t("Contraseña y sesiones") }} />
       <Stack.Screen name="business-profile" options={{ title: t("Mi negocio") }} />
       <Stack.Screen name="regional" options={{ title: t("Moneda y horario") }} />
+      <Stack.Screen name="avisos" options={{ title: t("Avisos") }} />
       <Stack.Screen name="help" options={{ title: t("Ayuda y soporte") }} />
     </Stack>
   );

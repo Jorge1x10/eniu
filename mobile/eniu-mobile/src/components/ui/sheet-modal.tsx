@@ -1,4 +1,4 @@
-import { PropsWithChildren } from 'react';
+import { PropsWithChildren, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,8 @@ type Props = PropsWithChildren<{
    * cabecera cambia: título grande a la izquierda y botón redondo de cerrar.
    */
   eyebrow?: string;
+  /** Botón a la derecha de la cabecera clásica (p. ej. el bote de basura de "Editar producto"). */
+  headerAction?: ReactNode;
 }>;
 
 /**
@@ -24,7 +26,7 @@ type Props = PropsWithChildren<{
  * la hoja nativa (`formSheet`); en Android y web, un modal a pantalla
  * completa con la misma cabecera.
  */
-export function SheetModal({ visible, title, onClose, busy = false, eyebrow, children }: Props) {
+export function SheetModal({ visible, title, onClose, busy = false, eyebrow, headerAction, children }: Props) {
   const { t } = useTranslation();
   const theme = useEniuTheme();
   const insets = useSafeAreaInsets();
@@ -53,9 +55,10 @@ export function SheetModal({ visible, title, onClose, busy = false, eyebrow, chi
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
               <Pressable accessibilityRole="button" onPress={onClose} disabled={busy} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', opacity: busy ? 0.4 : 1 }}>
-                <Text style={{ color: theme.text, fontSize: 16, fontWeight: '600' }}>{t("Cancelar")}</Text>
+                <Text style={{ color: theme.muted, fontSize: 16, fontWeight: '600' }}>{t("Cancelar")}</Text>
               </Pressable>
-              <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: theme.text, fontSize: 17, fontWeight: '800', marginRight: 64 }}>{title}</Text>
+              <Text accessibilityRole="header" numberOfLines={1} style={{ flex: 1, textAlign: 'center', color: theme.text, fontSize: 16, fontWeight: '800', marginRight: headerAction ? 0 : 64 }}>{title}</Text>
+              {headerAction ? <View style={{ minWidth: 64, alignItems: 'flex-end' }}>{headerAction}</View> : null}
             </View>
           )}
         </View>
