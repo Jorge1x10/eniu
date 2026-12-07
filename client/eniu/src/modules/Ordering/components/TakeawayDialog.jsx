@@ -1,18 +1,26 @@
 import { useEffect, useId, useState } from "react";
-import { Check, Copy, X } from "lucide-react";
+import { Check, Copy, Download, X } from "lucide-react";
+import QRCode from "qrcode";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import PlanBadge from "../../auth/components/PlanBadge";
+import { useApi } from "../../auth/services/useApi";
+import { downloadDataUrl } from "../../../services/downloadFile";
 import AccessibleModal from "../../Catalogue/components/AccessibleModal";
 import { useCatalogueService } from "../../Catalogue/services/catalogueService";
 import { orderingErrorMessage, useOrderingService } from "../services/orderingService";
 import DeliverySettings from "./DeliverySettings";
 import TableQr from "./TableQr";
 
-/** El enlace que el negocio comparte para pedir para llevar desde un menú. */
-function takeawayUrl(publicSlug) {
-  return `${window.location.origin}/m/${publicSlug}/para-llevar`;
+/**
+ * El enlace que el negocio comparte para pedir para llevar desde un menú: el
+ * del menú publicado (`public_url`, del backend) más `/para-llevar`. No se
+ * arma con el origen de la página: en el programa de escritorio ese origen es
+ * el del programa, no el de los menús públicos.
+ */
+function takeawayUrl(publicUrl) {
+  return publicUrl ? `${publicUrl.replace(/\/$/, "")}/para-llevar` : null;
 }
 
 /**
@@ -25,7 +33,9 @@ export default function TakeawayDialog({ businessId, ordering, onChange, onClose
   const id = useId();
   const { setTakeaway } = useOrderingService(businessId);
   const { list } = useCatalogueService(businessId);
+  const { request } = useApi();
   const [menus, setMenus] = useState(null);
+  const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(null);
@@ -35,12 +45,28 @@ export default function TakeawayDialog({ businessId, ordering, onChange, onClose
 
   useEffect(() => {
     const controller = new AbortController();
-    list({ signal: controller.signal }).then((response) => {
+    list({ signal: controller.signal }).then(async (response) => {
       if (response.aborted) return;
-      setMenus(response.ok ? (response.data?.catalogues || []).filter((menu) => menu.is_published && menu.public_slug) : []);
+      const published = response.ok ? (response.data?.catalogues || []).filter((menu) => menu.is_published && menu.public_slug) : [];
+      const withUrls = await Promise.all(published.map(async (menu) => {
+        const publication = await request({ method: "GET", path: `businesses/${businessId}/catalogues/${menu.id}/publication`, signal: controller.signal });
+        return { ...menu, url: takeawayUrl(publication.ok ? publication.data?.publication?.public_url : null) };
+      }));
+      if (!controller.signal.aborted) setMenus(withUrls.filter((menu) => menu.url));
     });
     return () => controller.abort();
-  }, [list]);
+  }, [businessId, list, request]);
+
+  async function downloadQr(menu) {
+    setError(""); setSaved("");
+    try {
+      const dataUrl = await QRCode.toDataURL(menu.url, { width: 1024, margin: 2 });
+      const savedAt = await downloadDataUrl(dataUrl, `qr-llevar-${menu.public_slug.replace(/[^a-z0-9-]/g, "")}.png`);
+      if (savedAt) setSaved(t("Se guardó en Descargas: {{path}}", { path: savedAt }));
+    } catch (reason) {
+      setError(typeof reason === "string" ? reason : t("No pudimos descargar el código QR."));
+    }
+  }
 
   async function toggle() {
     setBusy(true);
@@ -114,7 +140,7 @@ export default function TakeawayDialog({ businessId, ordering, onChange, onClose
         ) : (
           <ul className="mt-2 space-y-3">
             {menus.map((menu) => {
-              const url = takeawayUrl(menu.public_slug);
+              const { url } = menu;
               return (
                 <li key={menu.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-eniu-warm p-3">
                   <TableQr url={url} size={96} label={t("QR para pedir para llevar del menú {{name}}", { name: menu.name })} />
@@ -125,12 +151,16 @@ export default function TakeawayDialog({ businessId, ordering, onChange, onClose
                       {copied === url ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
                       {copied === url ? t("Copiado") : t("Copiar enlace")}
                     </button>
+                    <button type="button" onClick={() => downloadQr(menu)} className="ml-2 mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-eniu-warm px-3 text-sm font-bold hover:bg-eniu-surface-alt">
+                      <Download size={16} aria-hidden="true" /> {t("Descargar QR")}
+                    </button>
                   </div>
                 </li>
               );
             })}
           </ul>
         )}
+        {saved && <p role="status" className="mt-3 rounded-xl bg-green-50 px-4 py-3 text-sm font-semibold text-green-700">{saved}</p>}
         <p className="mt-4 text-xs text-eniu-muted">{t("Tu menú público también muestra un botón para pedir mientras alguno de los dos esté activo.")}</p>
       </div>
     </AccessibleModal>

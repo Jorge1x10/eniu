@@ -1,6 +1,9 @@
 import QRCode from "qrcode";
 
+import { isDesktop } from "../../../desktop/desktop";
 import i18n from "../../../i18n";
+import { downloadDataUrl } from "../../../services/downloadFile";
+import { printHtml } from "../printing/printTicket";
 import { tableLabel } from "./labels";
 
 function escapeHtml(value) {
@@ -9,13 +12,10 @@ function escapeHtml(value) {
   })[character]);
 }
 
-/** Descarga el QR de una mesa como PNG. */
+/** Descarga el QR de una mesa como PNG. En el programa de escritorio devuelve dónde quedó. */
 export async function downloadTableQr(table) {
   const dataUrl = await QRCode.toDataURL(table.qr_url, { width: 1024, margin: 2 });
-  const link = document.createElement("a");
-  link.href = dataUrl;
-  link.download = `mesa-${table.number}.png`;
-  link.click();
+  return downloadDataUrl(dataUrl, `mesa-${table.number}.png`);
 }
 
 /**
@@ -25,8 +25,11 @@ export async function downloadTableQr(table) {
  * alrededor. Devuelve false si el navegador bloqueó la ventana.
  */
 export async function printTableQrs(tables, businessName) {
-  const sheet = window.open("", "_blank");
-  if (!sheet) return false;
+  // El programa de escritorio no abre ventanas aparte: imprime desde un marco
+  // oculto, como la comanda.
+  const desktop = isDesktop();
+  const sheet = desktop ? null : window.open("", "_blank");
+  if (!desktop && !sheet) return false;
   const cards = await Promise.all(tables.map(async (table) => {
     const dataUrl = await QRCode.toDataURL(table.qr_url, { width: 600, margin: 1 });
     return `<figure class="card">
@@ -36,7 +39,7 @@ export async function printTableQrs(tables, businessName) {
       <p class="hint">${escapeHtml(i18n.t("Escanea para ver el menú y pedir"))}</p>
     </figure>`;
   }));
-  sheet.document.write(`<!doctype html>
+  const html = `<!doctype html>
 <html lang="${escapeHtml(i18n.language)}"><head><meta charset="utf-8" />
 <title>${escapeHtml(i18n.t("QR de las mesas"))}</title>
 <style>
@@ -50,7 +53,12 @@ export async function printTableQrs(tables, businessName) {
   figcaption { margin-top: 3mm; font-size: 22pt; font-weight: 800; }
   .hint { margin: 2mm 0 0; font-size: 10pt; color: #555; }
 </style></head>
-<body><main>${cards.join("")}</main></body></html>`);
+<body><main>${cards.join("")}</main></body></html>`;
+  if (desktop) {
+    await printHtml(html);
+    return true;
+  }
+  sheet.document.write(html);
   sheet.document.close();
   const images = [...sheet.document.images];
   await Promise.all(images.map((image) => (image.complete ? null : new Promise((resolve) => { image.onload = resolve; image.onerror = resolve; }))));
