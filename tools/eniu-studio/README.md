@@ -93,6 +93,7 @@ promociones dentro de su menú.
 | `stats seed MENÚ [--days 60 --daily-views 40 --growth 0.6 --returning 0.28 --popular "A=10,B=6" --seed N --keep-previous]` | siembra analíticas |
 | `stats show MENÚ [--days 30]` | lo que enseña la pantalla de Analíticas |
 | `stats clear MENÚ [--all --yes]` | borra lo sembrado; con `--all`, también las visitas reales |
+| `load setup` / `load run` / `load cost` | prueba de carga y costo por negocio; ver más abajo |
 | `plan set free\|essential\|pro [--email]` | cambia el plan de una cuenta demo sin cobro; bajar a `free` desactiva lo que el gratuito no incluye, igual que una cancelación real |
 
 La API no tiene ruta para borrar negocios, así que el estudio tampoco.
@@ -271,6 +272,47 @@ Lo mismo funciona contra staging con `--env staging` y el `DATABASE_URL` de stag
 
 Las cifras sembradas son de un restaurante de demostración. En anuncios,
 preséntalas como ejemplo del producto, no como resultados de un cliente real.
+
+## Prueba de carga (pedidos, personal y visitas)
+
+`load` simula un restaurante en servicio para medir cuánto aguanta el
+servidor y cuánto cuesta un negocio Pro:
+
+- **Personal:** un dispositivo consulta Pedidos cada 5 s (como el panel y la
+  app), acepta, pasa a preparando y a listo, y cobra con tarjeta cuando la
+  mesa lleva `--meal-seconds`. `--pollers N` agrega dispositivos que sólo
+  consultan (tableta de cocina, celular del dueño).
+- **Comensales:** llegan al azar, abren el menú, mandan sus analíticas, piden
+  en una mesa o para llevar y consultan su pedido cada 10 s hasta que está
+  listo. Un 30 % pide una segunda ronda.
+- **Visitantes:** sólo miran el menú, como en un negocio "solo menú".
+
+```bash
+python tools/eniu-studio/studio.py --env prod load setup --tables 40
+python tools/eniu-studio/studio.py --env prod load run --stages "180:5:20,180:15:60,180:30:120" --pollers 20 --yes
+```
+
+`load setup` crea (o completa) el negocio **Eniu Carga** con un menú
+publicado de 24 productos, mesas con QR, pedidos y para llevar activos y la
+caja abierta. La cuenta necesita un plan con pedidos: `plan set pro --yes`.
+
+Cada etapa es `segundos:comensales_por_minuto:visitantes_por_minuto`. Al
+final imprime, por ruta, llamadas, peticiones/s, p50/p95/p99, errores (5xx o
+sin respuesta) y 429, y guarda el informe completo en
+`.studio/load-report-<entorno>-<fecha>.json`.
+
+Ten en cuenta los límites del backend, que son del producto y no del
+servidor: 120 pedidos por hora por mesa, 60 para llevar por hora por menú y
+60 lotes de analíticas por minuto por IP. Desde una sola máquina, las
+analíticas por encima de 60 visitas/min salen como 429; el comando avisa antes
+de empezar si la etapa pasa los dos primeros.
+
+Con la capacidad medida (peticiones/s con p95 aceptable) y lo que cuesta el
+servidor, `load cost` estima el costo por negocio y el precio mínimo:
+
+```bash
+python tools/eniu-studio/studio.py load cost --capacity-rps 25 --infra-usd 13 --devices 2 --orders-per-day 60
+```
 
 ## Seguridad
 

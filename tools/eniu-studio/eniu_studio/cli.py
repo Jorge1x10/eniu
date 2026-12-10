@@ -9,7 +9,7 @@ import unicodedata
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from . import database, demo, images, local, traffic
+from . import database, demo, images, load, local, traffic
 from .api import EniuAPI, EniuError
 from .env import ENVIRONMENTS, STATE_DIR, api_url, open_app, public_web_url, remote_credentials
 
@@ -488,6 +488,126 @@ def cmd_plan_set(ctx):
     ctx.done(plan, f"{email}: plan {plan.get('name', ctx.args.plan)}")
 
 
+# --- prueba de carga ----------------------------------------------------------------------------
+
+LOAD_MENU = {
+    "Tacos": [("Taco al pastor", 28), ("Taco de suadero", 30), ("Taco de bistec", 32), ("Gringa", 65), ("Volcán", 45), ("Campechano", 34)],
+    "Platos": [("Enchiladas verdes", 135), ("Chilaquiles", 120), ("Pozole", 140), ("Mole poblano", 165), ("Torta ahogada", 110), ("Quesadilla", 60)],
+    "Bebidas": [("Agua de horchata", 35), ("Agua de jamaica", 35), ("Refresco", 30), ("Cerveza", 55), ("Café de olla", 38), ("Limonada", 40)],
+    "Postres": [("Flan", 55), ("Churros", 60), ("Arroz con leche", 50), ("Pastel de tres leches", 70), ("Helado", 45), ("Pay de queso", 65)],
+}
+
+
+def _load_state_file(env):
+    return STATE_DIR / f"load-{env}.json"
+
+
+def cmd_load_setup(ctx):
+    """Prepara (o completa) el negocio de carga: menú publicado, mesas, pedidos y caja."""
+    a = ctx.args
+    api = ctx.api
+    businesses = api.businesses()
+    business = next((b for b in businesses if _norm(b["name"]) == _norm(a.business)), None)
+    if not business:
+        business = api.create_business({"name": a.business, "currency": "MXN", "timezone": "America/Mexico_City"})
+        ctx.say(f"+ negocio {business['name']}")
+    catalogue = next((c for c in api.catalogues(business["id"]) if _norm(c["name"]) == _norm(a.menu)), None)
+    if not catalogue:
+        catalogue = api.create_catalogue(business["id"], {"name": a.menu})
+        ctx.say(f"+ menú {catalogue['name']}")
+    categories = {_norm(c["name"]): c for c in api.categories(business["id"], catalogue["id"])}
+    products = {_norm(p["name"]) for p in api.products(business["id"], catalogue["id"])}
+    for category_name, items in LOAD_MENU.items():
+        category = categories.get(_norm(category_name)) or api.create_category(business["id"], catalogue["id"], {"name": category_name})
+        for name, price in items:
+            if _norm(name) not in products:
+                api.create_product(business["id"], catalogue["id"], {"name": name, "price": price, "category_id": category["id"]})
+    if not catalogue.get("is_published"):
+        api.publish(business["id"], catalogue["id"])
+    catalogue = next(c for c in api.catalogues(business["id"]) if c["id"] == catalogue["id"])
+
+    tables = api._request("GET", f"/businesses/{business['id']}/tables").get("tables", [])
+    for number in range(len(tables) + 1, a.tables + 1):
+        api._request("POST", f"/businesses/{business['id']}/tables", json={"number": number, "catalogue_id": catalogue["id"]})
+    tables = api._request("GET", f"/businesses/{business['id']}/tables").get("tables", [])
+    api._request("PATCH", f"/businesses/{business['id']}/ordering", json={"enabled": True, "takeaway": True})
+    try:
+        api._request("POST", f"/businesses/{business['id']}/cash/open", json={"opening_float": "0"})
+    except EniuError as error:
+        if error.status != 409:
+            raise
+
+    menu = api.public_menu(catalogue["public_slug"])
+    menu = menu.get("menu", menu)
+    product_keys = [p["tracking_key"] for c in menu["categories"] for p in c["products"]]
+    category_keys = [c["tracking_key"] for c in menu["categories"] if c.get("tracking_key")]
+    state = {
+        "business_id": business["id"], "business": business["name"], "slug": catalogue["public_slug"],
+        "tables": [t["qr_url"].rsplit("/", 1)[-1] for t in tables if t.get("qr_url")],
+        "products": product_keys, "categories": category_keys,
+    }
+    _load_state_file(ctx.env).parent.mkdir(parents=True, exist_ok=True)
+    _load_state_file(ctx.env).write_text(json.dumps(state, indent=2), encoding="utf-8")
+    ctx.done(state, f"Listo: {business['name']} · menú {catalogue['public_slug']} · {len(state['tables'])} mesas · {len(product_keys)} productos")
+
+
+def cmd_load_run(ctx):
+    a = ctx.args
+    path = _load_state_file(ctx.env)
+    if not path.exists():
+        raise SystemExit("Primero corre `load setup` en este entorno.")
+    state = json.loads(path.read_text(encoding="utf-8"))
+    if ctx.env == "prod" and not ctx.args.yes:
+        raise SystemExit("Esto manda pedidos reales a producción. Repite con --yes para confirmar.")
+    api = ctx.api   # inicia sesión o renueva el token antes de empezar
+    api.me()
+    stages = load.Stage.parse(a.stages)
+    # Los límites del backend van por mesa (120 pedidos/h) y por menú para
+    # llevar (60/h): aquí se avisa antes de medir 429 que no son del servidor.
+    peak = max(s.diners_per_min for s in stages) * 60 * 1.3
+    takeaway = peak * a.takeaway_share
+    if state["tables"] and (peak - takeaway) / len(state["tables"]) > 120:
+        ctx.say(f"Aviso: {peak - takeaway:.0f} pedidos/h en {len(state['tables'])} mesas pasa el límite de 120 por mesa; agrega mesas con `load setup --tables`.")
+    if takeaway > 60:
+        ctx.say(f"Aviso: {takeaway:.0f} pedidos para llevar/h pasa el límite de 60 por menú; baja --takeaway-share.")
+    scenario = load.Scenario(
+        base_url=api.base_url, token=api.tokens["access"], business_id=state["business_id"], slug=state["slug"],
+        tables=state["tables"], products=state["products"], categories=state["categories"], stages=stages,
+        pollers=a.pollers, takeaway_share=a.takeaway_share, second_round=a.second_round,
+        meal_seconds=a.meal_seconds, seed=a.seed,
+    )
+    report = load.run(scenario, progress=ctx.say)
+    out = STATE_DIR / f"load-report-{ctx.env}-{time.strftime('%Y%m%d-%H%M%S')}.json"
+    load.save(report, out)
+    total = report["total"]
+    ctx.say("")
+    ctx.say(f"{'ruta':34} {'llamadas':>9} {'/s':>6} {'p50':>7} {'p95':>7} {'p99':>7} {'err':>5} {'429':>5}")
+    for name, row in total["routes"].items():
+        ctx.say(f"{name:34} {row['calls']:>9} {row['per_second']:>6} {row['p50_ms']:>7} {row['p95_ms']:>7} {row['p99_ms']:>7} {row['errors']:>5} {row['rate_limited']:>5}")
+    ctx.say(f"Contadores: {report['counters']}")
+    ctx.say(f"Flujo: {total['flow']}")
+    ctx.done(report, f"Informe: {out}")
+
+
+def cmd_load_cost(ctx):
+    a = ctx.args
+    usage = load.Usage(hours_open=a.hours_open, devices=a.devices, orders_per_day=a.orders_per_day,
+                       menu_views_per_day=a.menu_views_per_day, minutes_to_ready=a.minutes_to_ready)
+    result = load.cost_per_business(usage, a.capacity_rps, a.infra_usd, headroom=a.headroom)
+    cost = result["usd_per_business_month"] + a.other_usd
+    result["usd_other_per_business_month"] = a.other_usd
+    result["prices_usd"] = {
+        f"margen {int(m * 100)} %": {"web (Stripe)": load.price_for(cost, store_fee=0, target_margin=m),
+                                     "app (tienda 15 %)": load.price_for(cost, card_fee=0, card_fixed_usd=0, target_margin=m)}
+        for m in (0.6, 0.7, 0.8)
+    }
+    lines = [f"Peticiones por negocio al día: {result['requests_per_day']}",
+             f"Pico por negocio: {result['peak_rps_per_business']} pet/s · negocios por servidor: {result['businesses_per_server']}",
+             f"Servidor por negocio: US${result['usd_per_business_month']}/mes (+ US${a.other_usd} de otros costos)"]
+    lines += [f"  Precio mínimo con {k}: {v}" for k, v in result["prices_usd"].items()]
+    ctx.done(result, "\n".join(lines))
+
+
 # --- argparse ----------------------------------------------------------------------------------------
 
 def _parser():
@@ -639,6 +759,31 @@ def _parser():
     p.add_argument("plan")
     p.add_argument("--email", help="cuenta (default: la del entorno)")
     p.set_defaults(func=cmd_plan_set)
+    lo = group("load", "prueba de carga: comensales que piden y personal que atiende")
+    p = lo.add_parser("setup", help="crea o completa el negocio de carga (menú publicado, mesas, pedidos, caja)")
+    p.add_argument("--business", default="Eniu Carga")
+    p.add_argument("--menu", default="Carta de carga")
+    p.add_argument("--tables", type=int, default=40)
+    p.set_defaults(func=cmd_load_setup)
+    p = lo.add_parser("run", help="corre la simulación y guarda el informe en .studio/")
+    p.add_argument("--stages", default="120:10:30", help="segundos:comensales_por_min:visitantes_por_min, separadas por comas")
+    p.add_argument("--pollers", type=int, default=2, help="dispositivos extra que sólo consultan Pedidos (cada 5 s)")
+    p.add_argument("--takeaway-share", type=float, default=0.05)
+    p.add_argument("--second-round", type=float, default=0.3)
+    p.add_argument("--meal-seconds", type=int, default=90, help="tiempo mínimo antes de cobrar una cuenta")
+    p.add_argument("--seed", type=int)
+    p.set_defaults(func=cmd_load_run)
+    p = lo.add_parser("cost", help="costo de servidor por negocio Pro y precio mínimo")
+    p.add_argument("--capacity-rps", type=float, required=True, help="peticiones/s que aguanta el servidor con p95 aceptable (de `load run`)")
+    p.add_argument("--infra-usd", type=float, required=True, help="costo mensual del servidor y la base (US$)")
+    p.add_argument("--headroom", type=float, default=0.5)
+    p.add_argument("--hours-open", type=float, default=12)
+    p.add_argument("--devices", type=int, default=2)
+    p.add_argument("--orders-per-day", type=int, default=60)
+    p.add_argument("--menu-views-per-day", type=int, default=150)
+    p.add_argument("--minutes-to-ready", type=float, default=15)
+    p.add_argument("--other-usd", type=float, default=0.0, help="otros costos por negocio al mes (correo, push, almacenamiento)")
+    p.set_defaults(func=cmd_load_cost)
     return parser
 
 
