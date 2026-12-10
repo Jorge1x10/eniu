@@ -236,6 +236,15 @@ def update_business(owner_id, business_id, data, photo=None):
                         return {"message": _("La zona horaria no es válida")}, 400
                 setattr(business, field, value)
 
+        if "menu_only" in data:
+            raw_menu_only = data["menu_only"]
+            # Desde el formulario con foto llega como texto.
+            if isinstance(raw_menu_only, str):
+                raw_menu_only = {"true": True, "1": True, "false": False, "0": False}.get(raw_menu_only.strip().lower(), raw_menu_only)
+            if not isinstance(raw_menu_only, bool):
+                return {"message": _("El modo del negocio no es válido")}, 400
+            business.menu_only = raw_menu_only
+
         if "opening_hours" in data:
             raw_hours = data["opening_hours"]
             # Desde el formulario con foto llega como texto JSON.

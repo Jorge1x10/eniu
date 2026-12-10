@@ -500,6 +500,67 @@ class BusinessOrderFlowTestCase(OrderingTestCase):
         self.assertEqual(self.live()["ordering"], {"enabled": False, "reason": "paused", "takeaway": False, "delivery": False})
 
 
+class PlansAndMenuOnlyTestCase(OrderingTestCase):
+    """Pro incluye los pedidos; Esencial no. Con Pro, el negocio puede elegir
+    usar Eniu sólo como menú."""
+
+    def set_plan(self, plan_key):
+        with self.app.app_context():
+            owner = User.query.filter_by(email="owner@example.com").first()
+            grant_plan(owner.id, plan_key)
+
+    def business(self):
+        response = self.client.get("/api/businesses", headers=self.auth())
+        self.assertEqual(response.status_code, 200, response.json)
+        businesses = response.json.get("businesses", response.json)
+        return next(entry for entry in businesses if entry["id"] == self.business_id)
+
+    def test_essential_is_the_full_menu_without_orders(self):
+        token = self.qr_token(self.create_table())
+        self.set_plan("essential")
+        self.assertFalse(self.business()["orders_available"])
+        self.assertEqual(self.client.get(f"/api/public/tables/{token}").json["ordering"], {"enabled": False})
+        response = self.order(token, [self.line("Latte")])
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json["code"], "ordering_disabled")
+
+    def test_pro_includes_orders(self):
+        self.set_plan("pro")
+        self.assertTrue(self.business()["orders_available"])
+        token = self.qr_token(self.create_table())
+        self.assertEqual(self.order(token, [self.line("Latte")]).status_code, 201)
+
+    def test_menu_only_turns_off_every_way_to_order(self):
+        token = self.qr_token(self.create_table())
+        self.client.patch(self.business_url("/ordering"), json={"takeaway": True}, headers=self.auth())
+        self.assertTrue(self.client.get("/api/public/menus/cafe-luna-carta").json["menu"]["ordering"]["takeaway"])
+
+        response = self.client.patch(self.business_url(), json={"menu_only": True}, headers=self.auth())
+        self.assertEqual(response.status_code, 200, response.json)
+        business = self.business()
+        self.assertTrue(business["menu_only"])
+        self.assertFalse(business["orders_available"])
+        self.assertFalse(self.client.get(f"/api/public/tables/{token}").json["ordering"]["enabled"])
+        self.assertEqual(self.order(token, [self.line("Latte")]).json["code"], "ordering_disabled")
+        self.assertEqual(self.live()["ordering"]["reason"], "menu_only")
+        self.assertFalse(self.client.get("/api/public/menus/cafe-luna-carta").json["menu"]["ordering"]["takeaway"])
+
+        # Volver a pedidos deja todo como estaba, sin reconfigurar nada.
+        self.client.patch(self.business_url(), json={"menu_only": False}, headers=self.auth())
+        self.assertTrue(self.business()["orders_available"])
+        self.assertEqual(self.order(token, [self.line("Latte")]).status_code, 201)
+
+    def test_menu_only_must_be_a_yes_or_no(self):
+        for value in ("a veces", 3, None):
+            with self.subTest(value=value):
+                response = self.client.patch(self.business_url(), json={"menu_only": value}, headers=self.auth())
+                self.assertEqual(response.status_code, 400)
+        # Desde el formulario con foto llega como texto.
+        response = self.client.patch(self.business_url(), data={"menu_only": "true"}, content_type="multipart/form-data", headers=self.auth())
+        self.assertEqual(response.status_code, 200, response.json)
+        self.assertTrue(self.business()["menu_only"])
+
+
 class OneOpenBillPerTableTestCase(OrderingTestCase):
     def test_the_database_refuses_a_second_open_bill(self):
         table = self.create_table()

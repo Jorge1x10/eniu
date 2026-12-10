@@ -288,11 +288,14 @@ def _ordering_state(business):
     """Si el negocio acepta pedidos ahora y, si no, por qué.
 
     `paused`: el negocio los apagó. `plan`: su plan no los incluye (por
-    ejemplo, terminó la prueba gratuita). El panel muestra uno u otro aviso.
+    ejemplo, venció la suscripción). `menu_only`: el negocio eligió usar Eniu
+    sólo como menú. El panel muestra el aviso que toca.
     """
     extra = {"takeaway": bool(business.takeaway_enabled), "delivery": bool(business.delivery_enabled)}
     if not _plan_allows_orders(business):
         return {"enabled": False, "reason": "plan", **extra}
+    if business.menu_only:
+        return {"enabled": False, "reason": "menu_only", **extra}
     if not business.ordering_enabled:
         return {"enabled": False, "reason": "paused", **extra}
     return {"enabled": True, "reason": None, **extra}

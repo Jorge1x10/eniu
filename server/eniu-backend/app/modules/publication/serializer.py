@@ -187,12 +187,14 @@ def serialize_public_menu(catalogue):
             "takeaway": bool(
                 catalogue.business.takeaway_enabled
                 and catalogue.business.ordering_enabled
+                and not catalogue.business.menu_only
                 and plans.allows_orders(plan_key)
             ),
             "delivery": bool(
                 catalogue.business.delivery_enabled
                 and catalogue.business.delivery_zones
                 and catalogue.business.ordering_enabled
+                and not catalogue.business.menu_only
                 and plans.allows_orders(plan_key)
             ),
         },

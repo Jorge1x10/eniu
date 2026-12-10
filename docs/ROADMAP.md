@@ -141,7 +141,12 @@ equipo.
   entra con la misma cuenta, sin roles ni PIN.
 - ~~**Plan gratuito**~~: decidido. Lo gratis es el menú. Pedidos (mesa, para
   llevar y a domicilio), mesas y QR, comanda, caja y estadísticas de pedidos
-  son de pago (Esencial y Pro), sin prueba gratuita. Los planes no cambian.
+  son de pago, sin prueba gratuita.
+- ~~**Esencial y Pro**~~: decidido. Esencial es el menú completo (todas las
+  plantillas, varios menús y negocios, analíticas completas) sin pedidos. Pro
+  es Esencial más pedidos, mesas y QR, comanda, caja y para llevar/domicilio.
+  Con Pro, el negocio puede seguir usando Eniu sólo como menú (Ajustes). El
+  precio de Pro sale del stress test.
 - ~~**Impresora**~~: decidido. Cualquier térmica de 80 o 58 mm instalada en el
   equipo (la más común en México es la Epson TM-T20; Star TSP143 y genéricas
   ESC/POS también sirven). Bluetooth de 58 mm, con la app.

@@ -207,6 +207,52 @@ class BillingApiTestCase(unittest.TestCase):
             self.assertEqual(StripeWebhookEvent.query.count(), 1)
             self.assertEqual(User.query.one().to_dict()["plan"]["name"], "Plan Esencial")
 
+    def test_checkout_sells_pro_with_its_own_price(self):
+        price = SimpleNamespace(id="price_pro", recurring=SimpleNamespace(interval="month"))
+        with patch("app.modules.billing.services.stripe.Customer.create", return_value=SimpleNamespace(id="cus_eniu")), patch(
+            "app.modules.billing.services.stripe.Price.list",
+            return_value=SimpleNamespace(data=[price]),
+        ) as price_list, patch(
+            "app.modules.billing.services.stripe.checkout.Session.create",
+            return_value=SimpleNamespace(url="https://checkout.stripe.test/session"),
+        ) as checkout_create:
+            response = self.client.post("/api/billing/checkout", headers=self.headers, json={"plan": "pro"})
+        self.assertEqual(response.status_code, 201)
+        price_list.assert_called_once_with(lookup_keys=["eniu_pro_monthly"], active=True, limit=1)
+        payload = checkout_create.call_args.kwargs
+        self.assertEqual(payload["line_items"], [{"price": "price_pro", "quantity": 1}])
+        self.assertEqual(payload["metadata"]["plan_key"], "pro")
+        self.assertEqual(payload["subscription_data"]["metadata"]["plan_key"], "pro")
+
+    def test_checkout_refuses_unknown_plans(self):
+        for plan in ("free", "gold"):
+            with self.subTest(plan=plan):
+                response = self.client.post("/api/billing/checkout", headers=self.headers, json={"plan": plan})
+                self.assertEqual(response.status_code, 400)
+
+    def test_switching_price_in_the_portal_switches_the_plan(self):
+        """El portal cambia el precio de la suscripción, no su `metadata`."""
+        event = {
+            "id": "evt_upgraded_to_pro",
+            "type": "customer.subscription.updated",
+            "data": {"object": {
+                "id": "sub_owner",
+                "customer": "cus_owner",
+                "status": "active",
+                "cancel_at_period_end": False,
+                "current_period_end": 1893456000,
+                "metadata": {"eniu_user_id": self.user_id, "plan_key": "essential"},
+                "items": {"data": [{"price": {"id": "price_pro", "lookup_key": "eniu_pro_monthly"}}]},
+            }},
+        }
+        with patch("app.modules.billing.services.stripe.Webhook.construct_event", return_value=StripeObject.construct_from(event, "sk_test")):
+            response = self.client.post("/api/billing/webhook", data=b"signed-body", headers={"Stripe-Signature": "signed"})
+        self.assertEqual(response.status_code, 200)
+        with self.app.app_context():
+            plan = User.query.one().to_dict()["plan"]
+            self.assertEqual(plan["key"], "pro")
+            self.assertTrue(plan["limits"]["allow_orders"])
+
     def test_portal_failure_is_logged_with_a_useful_detail(self):
         # El error de "portal sin configurar" no trae `code`, y registrarlo a
         # secas dejaba un «None» en el log en lugar del motivo real.

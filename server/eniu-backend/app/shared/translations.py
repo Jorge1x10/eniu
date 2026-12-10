@@ -607,12 +607,14 @@ _EN = {
         "Cancel it from your device's subscription settings so you stop being charged."
     ),
     "Aún no existe una cuenta de facturación": "There's no billing account yet",
-    "No se encontró el precio activo del Plan Esencial": (
-        "We couldn't find an active price for the Essential plan"
+    "No se encontró el precio activo del {plan}": (
+        "We couldn't find an active price for the {plan}"
     ),
-    "El precio del Plan Esencial no es mensual": (
-        "The Essential plan price isn't monthly"
+    "El precio del {plan} no es mensual": (
+        "The {plan} price isn't monthly"
     ),
+    "Ese plan no existe": "That plan doesn't exist",
+    "El modo del negocio no es válido": "That business mode isn't valid",
     "Ya existe una suscripción. Adminístrala desde el portal.": (
         "You already have a subscription. Manage it from the billing portal."
     ),

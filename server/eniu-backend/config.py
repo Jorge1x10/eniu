@@ -164,6 +164,9 @@ class Config:
         "STRIPE_ESSENTIAL_LOOKUP_KEY",
         "eniu_essential_monthly",
     )
+    # Pro: Esencial más pedidos y mesas. Mientras no exista un precio activo
+    # con esta clave en Stripe, contratar Pro desde la web responde 503.
+    STRIPE_PRO_LOOKUP_KEY = os.getenv("STRIPE_PRO_LOOKUP_KEY", "eniu_pro_monthly")
     # Vender una suscripción digital a un consumidor de la UE o del Reino Unido
     # obliga a cobrar el IVA de su país y a declararlo (OSS en la UE, HMRC en
     # el Reino Unido). Stripe Tax lo calcula, pero sólo si está activado en la
