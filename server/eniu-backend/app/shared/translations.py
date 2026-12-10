@@ -615,6 +615,7 @@ _EN = {
     ),
     "Ese plan no existe": "That plan doesn't exist",
     "El modo del negocio no es válido": "That business mode isn't valid",
+    "Primero cobra o cierra las cuentas abiertas": "First charge or close the open tabs",
     "Ya existe una suscripción. Adminístrala desde el portal.": (
         "You already have a subscription. Manage it from the billing portal."
     ),

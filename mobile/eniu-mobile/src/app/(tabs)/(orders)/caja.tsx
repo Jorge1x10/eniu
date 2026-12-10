@@ -207,9 +207,9 @@ export default function CashScreen() {
           </>
         ) : locked ? (
           <View style={{ ...cardStyle(theme, 20), padding: 18, gap: 10 }}>
-            <Text style={{ color: theme.text, fontSize: 17, fontWeight: '900' }}>{t("La caja viene con Esencial")}</Text>
+            <Text style={{ color: theme.text, fontSize: 17, fontWeight: '900' }}>{t("La caja viene con Pro")}</Text>
             <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20 }}>{t("Abre la caja con fondo, cobra con varios métodos y propina, registra entradas y retiros y haz el corte del turno.")}</Text>
-            <Pressable accessibilityRole="link" onPress={() => router.push('/paywall')} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
+            <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/paywall', params: { plan: 'pro' } })} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
           </View>
         ) : (
           <OpenCashCard onOpen={async (amount) => {

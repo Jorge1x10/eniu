@@ -128,7 +128,7 @@ function CashBoard({ business }) {
         <div className="grid gap-4 lg:grid-cols-2">
           {locked ? (
             <PaidFeatureCard
-              title={t("La caja viene con Esencial")}
+              title={t("La caja viene con Pro")}
               description={t("Abre la caja con fondo, cobra con varios métodos y propina, registra entradas y retiros y haz el corte del turno.")}
             />
           ) : (

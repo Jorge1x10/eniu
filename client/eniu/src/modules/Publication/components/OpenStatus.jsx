@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 const DAY_NAMES = { mon: "el lunes", tue: "el martes", wed: "el miércoles", thu: "el jueves", fri: "el viernes", sat: "el sábado", sun: "el domingo" };
 
 /** "Abierto · Cierra a las 23:00", "Cerrado · Abre mañana a las 09:00", etc. */
-export function openStatusLabel(status, t) {
+function openStatusLabel(status, t) {
   if (!status) return null;
   if (status.is_open) return t("Abierto · Cierra a las {{time}}", { time: status.closes_at });
   if (!status.opens_at) return t("Cerrado");

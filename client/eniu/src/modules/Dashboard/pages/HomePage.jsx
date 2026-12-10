@@ -28,6 +28,8 @@ export default function HomePage() {
   const { limits } = usePlan();
   const analyticsScope = analyticsScopeFor(limits);
   const { selectedBusiness, isLoadingBusinesses } = useBusiness();
+  // "Solo menú": Inicio no habla de pedidos ni de mesas.
+  const menuOnly = Boolean(selectedBusiness?.menu_only);
   const businessId = selectedBusiness?.id || null;
   const loadSummary = useDashboardSummaryService(businessId, selectedBusiness?.timezone, analyticsScope);
   const { create } = useCatalogueService(businessId);
@@ -177,17 +179,17 @@ export default function HomePage() {
       ) : (
         <>
           <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
-            <KpiCard
+            {!menuOnly && <KpiCard
               title={t("Pedidos hoy")}
               value={number(todayOrders)}
               detail={pendingOrders ? t("{{count}} por aceptar", { count: pendingOrders }) : t("Ninguno por aceptar")}
-            />
-            <KpiCard
+            />}
+            {!menuOnly && <KpiCard
               title={t("Cuentas abiertas")}
               value={number(accounts.length)}
               accessory={activeTables !== null ? t("de {{count}} mesas", { count: activeTables }) : null}
               detail={t("{{amount}} por cobrar", { amount: formatCurrency(toCollect, currency) })}
-            />
+            />}
             <KpiCard
               title={t("Vistas en 7 días")}
               value={number(rawData?.analytics ? viewModel.chartTotal : null)}
@@ -201,10 +203,12 @@ export default function HomePage() {
             />
           </div>
 
-          <div className="flex flex-wrap gap-4">
-            <PendingOrdersCard accounts={accounts} ordering={ordering} onAccept={acceptOrder} />
-            <TablesNowCard tables={tables} accounts={accounts} />
-          </div>
+          {!menuOnly && (
+            <div className="flex flex-wrap gap-4">
+              <PendingOrdersCard accounts={accounts} ordering={ordering} onAccept={acceptOrder} />
+              <TablesNowCard tables={tables} accounts={accounts} />
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-4">
             <MenuViewsCard points={viewModel.chart} total={viewModel.chartTotal} hasData={Boolean(rawData?.analytics)} />

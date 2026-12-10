@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
@@ -17,7 +17,11 @@ import {
   ImageIcon,
   PaletteIcon,
   PlusIcon,
+  PrinterIcon,
+  QrIcon,
+  ReceiptIcon,
   StarIcon,
+  BarsIcon,
 } from '@/components/ui/icons';
 import { useEniuTheme } from '@/constants/eniu-theme';
 import { PRIVACY_URL, TERMS_URL } from '@/constants/legal';
@@ -41,14 +45,36 @@ import type { User } from '@/types/models';
  * Las promociones no van aquí: el plan gratuito siempre las tuvo, y venderlas
  * como de pago era prometer algo que quien paga ya tenía.
  */
-const BENEFITS = [
-  { icon: PaletteIcon, label: 'Las 13 plantillas y todas las tipografías' },
-  { icon: ImageIcon, label: 'Portada, fondos y pantalla de bienvenida' },
-  { icon: PlusIcon, label: 'Productos ilimitados y hasta 5 menús por negocio' },
-  { icon: GridIcon, label: 'Hasta 3 negocios o sucursales' },
-  { icon: EyeIcon, label: 'Analíticas completas: lo más visto y de dónde llegan' },
-  { icon: StarIcon, label: 'Sin la marca de Eniu en tu menú' },
-] as const;
+type PaidPlan = 'essential' | 'pro';
+
+const BENEFITS: Record<PaidPlan, readonly { icon: typeof StarIcon; label: string }[]> = {
+  essential: [
+    { icon: PaletteIcon, label: 'Las 13 plantillas y todas las tipografías' },
+    { icon: ImageIcon, label: 'Portada, fondos y pantalla de bienvenida' },
+    { icon: PlusIcon, label: 'Productos ilimitados y hasta 5 menús por negocio' },
+    { icon: GridIcon, label: 'Hasta 3 negocios o sucursales' },
+    { icon: EyeIcon, label: 'Analíticas completas: lo más visto y de dónde llegan' },
+    { icon: StarIcon, label: 'Sin la marca de Eniu en tu menú' },
+  ],
+  // Pro es Esencial más la operación del restaurante.
+  pro: [
+    { icon: StarIcon, label: 'Todo lo de Esencial' },
+    { icon: ReceiptIcon, label: 'Pedidos desde la mesa, para llevar y a domicilio' },
+    { icon: QrIcon, label: 'Mesas con su propio QR y cuenta por mesa' },
+    { icon: PrinterIcon, label: 'Comanda impresa y avisos de pedidos' },
+    { icon: GridIcon, label: 'Caja con cobro, propina y corte' },
+    { icon: BarsIcon, label: 'Ventas y lo más pedido' },
+  ],
+};
+
+/**
+ * De qué plan es un paquete de la tienda. La convención está en
+ * `REVENUECAT_CONFIGURATION.md`: los productos de Pro llevan "pro" en su
+ * identificador (`eniu_pro_monthly`), los de Esencial no.
+ */
+function planOf(item: PurchasesPackage): PaidPlan {
+  return /(^|[._-])pro([._-]|$)/i.test(item.product.identifier) ? 'pro' : 'essential';
+}
 
 /**
  * Qué decirle a quien abre el paywall y no hay nada que venderle. Son fallas
@@ -98,6 +124,10 @@ export default function PaywallScreen() {
   const [error, setError] = useState('');
   const [showDetail, setShowDetail] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
+  // Se abre en Pro desde lo que sólo Pro incluye (pedidos, mesas, caja); en
+  // Esencial desde el diseño y los límites del menú.
+  const params = useLocalSearchParams<{ plan?: string }>();
+  const [tier, setTier] = useState<PaidPlan>(params.plan === 'pro' || plan?.effective_key === 'essential' ? 'pro' : 'essential');
 
   const offering = useQuery({
     queryKey: ['revenuecat-packages'],
@@ -147,7 +177,7 @@ export default function PaywallScreen() {
     }
   }
 
-  const items = offering.data?.items ?? [];
+  const items = (offering.data?.items ?? []).filter((candidate) => planOf(candidate) === tier);
   // Si la oferta trae mensual y anual, se elige aquí; sin elección, el primero
   // en el orden del panel de RevenueCat, que es donde se decide cuál destacar.
   const item = items.find((candidate) => candidate.identifier === chosenId) ?? items[0] ?? null;
@@ -225,16 +255,40 @@ export default function PaywallScreen() {
 
         <View style={{ gap: 10 }}>
           <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: theme.yellow }}>
-            <Text style={{ color: theme.onYellow, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 }}>{t("PLAN COMPLETO")}</Text>
+            <Text style={{ color: theme.onYellow, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 }}>{tier === 'pro' ? t("PLAN PRO") : t("PLAN ESENCIAL")}</Text>
           </View>
           <Text accessibilityRole="header" style={{ color: ink, fontSize: 36, fontWeight: '800', lineHeight: 38, letterSpacing: -1, marginTop: 4 }}>
-            {t("Lleva tu menú")}{'\n'}<Text style={{ color: theme.yellow }}>{t("más lejos.")}</Text>
+            {tier === 'pro'
+              ? <>{t("Recibe pedidos")}{'\n'}<Text style={{ color: theme.yellow }}>{t("y cobra.")}</Text></>
+              : <>{t("Lleva tu menú")}{'\n'}<Text style={{ color: theme.yellow }}>{t("más lejos.")}</Text></>}
           </Text>
-          <Text style={{ color: soft, fontSize: 15, lineHeight: 22 }}>{t("Desbloquea el diseño completo y quita los límites del plan gratuito.")}</Text>
+          <Text style={{ color: soft, fontSize: 15, lineHeight: 22 }}>
+            {tier === 'pro'
+              ? t("Tu menú completo, más pedidos, mesas, comanda y caja para operar tu restaurante.")
+              : t("Desbloquea el diseño completo y quita los límites del plan gratuito.")}
+          </Text>
+        </View>
+
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row', padding: 4, borderRadius: 14, borderCurve: 'continuous', backgroundColor: plate }}>
+          {(['essential', 'pro'] as const).map((key) => {
+            const on = key === tier;
+            return (
+              <Pressable
+                key={key}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                disabled={busy}
+                onPress={() => { setTier(key); setChosenId(null); }}
+                style={{ flex: 1, minHeight: 40, borderRadius: 11, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.yellow : 'transparent' }}
+              >
+                <Text style={{ color: on ? theme.onYellow : ink, fontSize: 15, fontWeight: '800' }}>{key === 'pro' ? t("Pro") : t("Esencial")}</Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         <View style={{ gap: 12 }}>
-          {BENEFITS.map(({ icon: Icon, label }) => (
+          {BENEFITS[tier].map(({ icon: Icon, label }) => (
             <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: plate }}>
                 <Icon color={theme.yellow} size={14} />

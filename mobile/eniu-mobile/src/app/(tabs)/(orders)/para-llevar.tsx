@@ -74,8 +74,8 @@ export default function TakeawayScreen() {
 
       {locked ? (
         <View style={{ ...cardStyle(theme, 20), padding: 16, gap: 8 }}>
-          <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{t("Pedidos, mesas y caja vienen con Esencial")}</Text>
-          <Pressable accessibilityRole="link" onPress={() => router.push('/paywall')} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
+          <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{t("Pedidos, mesas y caja vienen con Pro")}</Text>
+          <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/paywall', params: { plan: 'pro' } })} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
         </View>
       ) : null}
 

@@ -550,6 +550,20 @@ class PlansAndMenuOnlyTestCase(OrderingTestCase):
         self.assertTrue(self.business()["orders_available"])
         self.assertEqual(self.order(token, [self.line("Latte")]).status_code, 201)
 
+    def test_menu_only_waits_until_open_bills_are_closed(self):
+        token = self.qr_token(self.create_table())
+        self.order(token, [self.line("Latte")])
+        refused = self.client.patch(self.business_url(), json={"menu_only": True}, headers=self.auth())
+        self.assertEqual(refused.status_code, 409)
+        self.assertEqual(refused.json["code"], "open_accounts")
+        self.assertFalse(self.business()["menu_only"])
+
+        account = self.live()["accounts"][0]
+        self.set_status(account["orders"][0]["id"], "received")
+        self.client.post(self.business_url(f"/accounts/{account['id']}/close"), headers=self.auth())
+        response = self.client.patch(self.business_url(), json={"menu_only": True}, headers=self.auth())
+        self.assertEqual(response.status_code, 200, response.json)
+
     def test_menu_only_must_be_a_yes_or_no(self):
         for value in ("a veces", 3, None):
             with self.subTest(value=value):

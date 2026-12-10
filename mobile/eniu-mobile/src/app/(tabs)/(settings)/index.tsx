@@ -4,7 +4,7 @@ import { Alert, Platform, Pressable, ScrollView, Text, useColorScheme, View } fr
 import { useTranslation } from 'react-i18next';
 
 import { GroupedList, ListRow } from '@/components/ui/grouped-list';
-import { BellIcon, ChevronRightIcon, ClockIcon, GlobeIcon, HelpIcon, LockIcon, MoonIcon, PrinterIcon, QrIcon, ReceiptIcon, StoreIcon } from '@/components/ui/icons';
+import { BellIcon, BookIcon, ChevronRightIcon, ClockIcon, GlobeIcon, HelpIcon, LockIcon, MoonIcon, PrinterIcon, QrIcon, ReceiptIcon, StoreIcon } from '@/components/ui/icons';
 import { cardStyle, useEniuTheme } from '@/constants/eniu-theme';
 import { useScreenTopPadding } from '@/constants/layout';
 import { useAuth } from '@/features/auth/auth-context';
@@ -30,7 +30,7 @@ export default function SettingsScreen() {
   const { language, changeLanguage, isSaving: isSavingLanguage } = useLanguage();
   const { limits } = usePlan();
   const push = usePushToggle();
-  const { ordering } = useOrders();
+  const { ordering, available: ordersOn } = useOrders();
   const printSettings = usePrintSettings();
   function confirmLogout() {
     // En web `Alert` no muestra botones; allí se confirma con el diálogo del navegador.
@@ -46,6 +46,8 @@ export default function SettingsScreen() {
 
   const name = user?.name || user?.username || '';
   const paid = Boolean(user?.plan?.has_access);
+  // Con Esencial, lo que falta son los pedidos: la tarjeta invita a Pro.
+  const upgradeToPro = paid && !limits.allow_orders;
   // Con horario, si está abierto ahora; sin horario, la moneda.
   const hoursValue = selectedBusiness?.open_status
     ? (selectedBusiness.open_status.is_open ? t("Abierto") : t("Cerrado"))
@@ -73,16 +75,18 @@ export default function SettingsScreen() {
 
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.push('/paywall')}
+        onPress={() => router.push(upgradeToPro ? { pathname: '/paywall', params: { plan: 'pro' } } : '/paywall')}
         style={({ pressed }) => ({ borderRadius: 22, borderCurve: 'continuous', backgroundColor: isDark ? theme.heroCard : theme.hero, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.9 : 1 })}
       >
         <View style={{ flex: 1, gap: 3 }}>
           <Text style={{ color: theme.heroMuted, fontSize: 12, fontWeight: '700' }}>{user?.plan?.name || t("Plan gratuito")}</Text>
-          <Text style={{ color: theme.heroText, fontSize: 16, fontWeight: '800', lineHeight: 21 }}>{paid ? t("Tu plan está activo") : t("Recibe pedidos y cobra desde la mesa")}</Text>
+          <Text style={{ color: theme.heroText, fontSize: 16, fontWeight: '800', lineHeight: 21 }}>
+            {!paid ? t("Tu menú completo, con pedidos y caja si los necesitas") : upgradeToPro ? t("Pasa a Pro para recibir pedidos y cobrar") : t("Tu plan está activo")}
+          </Text>
         </View>
-        {paid ? <ChevronRightIcon color={theme.heroMuted} size={12} /> : (
+        {paid && !upgradeToPro ? <ChevronRightIcon color={theme.heroMuted} size={12} /> : (
           <View style={{ height: 40, paddingHorizontal: 14, borderRadius: 12, backgroundColor: theme.yellow, justifyContent: 'center' }}>
-            <Text style={{ color: theme.onYellow, fontSize: 14, fontWeight: '800' }}>{t("Mejorar plan")}</Text>
+            <Text style={{ color: theme.onYellow, fontSize: 14, fontWeight: '800' }}>{upgradeToPro ? t("Ver Pro") : t("Mejorar plan")}</Text>
           </View>
         )}
       </Pressable>
@@ -91,12 +95,13 @@ export default function SettingsScreen() {
       {selectedBusiness ? (
         <GroupedList title={t("Negocio")}>
           <ListRow icon={<StoreIcon color={theme.onYellow} size={18} />} title={t("Mi negocio")} value={selectedBusiness.name} onPress={() => router.push('/(tabs)/(settings)/business-profile')} />
-          {limits.allow_orders ? <ListRow icon={<QrIcon color={theme.onYellow} size={18} />} title={t("Mesas y QR")} onPress={() => router.push('/(tabs)/(orders)/mesas')} /> : null}
+          <ListRow icon={<BookIcon color={theme.onYellow} size={18} />} title={t("Cómo usas Eniu")} value={ordersOn ? t("Menú y pedidos") : t("Solo menú")} onPress={() => router.push('/(tabs)/(settings)/modo')} />
+          {ordersOn ? <ListRow icon={<QrIcon color={theme.onYellow} size={18} />} title={t("Mesas y QR")} onPress={() => router.push('/(tabs)/(orders)/mesas')} /> : null}
           <ListRow icon={<ClockIcon color={theme.onYellow} size={18} />} title={t("Moneda y horario")} value={hoursValue} onPress={() => router.push('/(tabs)/(settings)/regional')} />
         </GroupedList>
       ) : null}
 
-      {selectedBusiness && limits.allow_orders ? (
+      {selectedBusiness && ordersOn ? (
         <GroupedList title={t("Pedidos")}>
           <ListRow icon={<ReceiptIcon color={theme.onYellow} size={18} />} title={t("Para llevar y a domicilio")} value={ordering?.takeaway || ordering?.delivery ? t("Activados") : t("Desactivados")} onPress={() => router.push('/(tabs)/(orders)/para-llevar')} />
           <ListRow icon={<PrinterIcon color={theme.onYellow} size={18} />} title={t("Impresora")} value={printSettings.printer ? (printSettings.autoPrint ? t("Imprime al aceptar") : printSettings.printer.name) : t("Sin conectar")} onPress={() => router.push('/(tabs)/(orders)/impresora')} />

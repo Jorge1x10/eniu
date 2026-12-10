@@ -248,9 +248,9 @@ export default function OrdersScreen() {
 
       {planOff ? (
         <View style={{ ...cardStyle(theme, 20), padding: 18, gap: 12 }}>
-          <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{t("Pedidos, mesas y caja vienen con Esencial")}</Text>
+          <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{t("Pedidos, mesas y caja vienen con Pro")}</Text>
           <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20 }}>{t("Tus clientes siguen viendo el menú, pero no pueden pedir desde la mesa.")}</Text>
-          <Pressable accessibilityRole="link" onPress={() => router.push('/paywall')} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
+          <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/paywall', params: { plan: 'pro' } })} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
         </View>
       ) : null}
       {/* Se ofrece una vez; después queda en Ajustes › Avisos. */}

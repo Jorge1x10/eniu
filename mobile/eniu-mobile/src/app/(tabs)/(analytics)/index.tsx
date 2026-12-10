@@ -14,6 +14,7 @@ import { usePlan } from '@/features/auth/use-plan';
 import { useBusiness } from '@/features/business/business-context';
 import { catalogueKeys, listCatalogues } from '@/features/catalogues/catalogue-api';
 import { fetchOrderStats, orderStatsKeys } from '@/features/orders/order-stats';
+import { useOrders } from '@/features/orders/orders-context';
 import { currentLocale, formatCurrency } from '@/i18n/formats';
 import { visitsPath } from '@/lib/analytics-range';
 import { api } from '@/lib/api';
@@ -66,7 +67,8 @@ export default function AnalyticsScreen() {
   const analytics = useQuery({ queryKey: ['analytics', visitsScope, selectedBusiness?.id, selected?.id, 30, selectedBusiness?.timezone], queryFn: () => api.get<Analytics>(visitsPath(visitsScope, selectedBusiness!.id, selected!.id, 30, selectedBusiness!.timezone)), enabled: Boolean(selectedBusiness && selected) && analyticsScope !== 'none' });
   const publication = useQuery({ queryKey: ['publication', selectedBusiness?.id, selected?.id] as const, queryFn: () => api.get<{ publication: { is_published: boolean; public_url?: string | null } }>(`businesses/${selectedBusiness?.id}/catalogues/${selected?.id}/publication`), enabled: Boolean(selectedBusiness && selected) });
   const publicUrl = publication.data?.publication.is_published ? publication.data.publication.public_url : null;
-  const ordersAllowed = Boolean(limits.allow_orders);
+  // Con Pro en "sólo menú" no hay pedidos que contar ni nada que vender.
+  const ordersAllowed = useOrders().available;
   const orderStats = useQuery({
     queryKey: orderStatsKeys.range(selectedBusiness?.id, Number(range), selectedBusiness?.timezone),
     queryFn: () => fetchOrderStats(selectedBusiness!.id, Number(range), selectedBusiness!.timezone),
@@ -242,11 +244,11 @@ export default function AnalyticsScreen() {
           ) : null}
         </>
       )}
-      {!ordersAllowed ? (
+      {!limits.allow_orders ? (
         <View style={{ ...cardStyle(theme, 22), padding: 16, gap: 8 }}>
-          <Text style={{ color: theme.text, fontSize: 15, fontWeight: '800' }}>{t("Las estadísticas de pedidos vienen con Esencial")}</Text>
+          <Text style={{ color: theme.text, fontSize: 15, fontWeight: '800' }}>{t("Las estadísticas de pedidos vienen con Pro")}</Text>
           <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20 }}>{t("Lo más pedido, cuánto vendes y tu ticket promedio, con los pedidos que recibes desde el menú.")}</Text>
-          <Pressable accessibilityRole="link" onPress={() => router.push('/paywall')} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
+          <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/paywall', params: { plan: 'pro' } })} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
         </View>
       ) : null}
     </>

@@ -48,7 +48,7 @@ describe("AnalitycsPage", () => {
     expect(within(screen.getByText("Visitas al menú").closest("article")).getByText("12")).toBeInTheDocument();
     expect(screen.getByText("El informe completo viene con Esencial")).toBeInTheDocument();
     // Lo gratis es el menú: las estadísticas de pedidos son de pago.
-    expect(screen.getByRole("heading", { name: "Las estadísticas de pedidos vienen con Esencial" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Las estadísticas de pedidos vienen con Pro" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Ventas y lo más pedido" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /Incluido en Esencial/ }).length).toBeGreaterThan(0);
     // El periodo lo fija el backend: sólo se manda la zona del negocio.

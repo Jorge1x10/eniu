@@ -9,7 +9,7 @@ import { GroupedList, ListRow } from '@/components/ui/grouped-list';
 import { BellIcon, ChevronLeftIcon } from '@/components/ui/icons';
 import { cardStyle, useEniuTheme } from '@/constants/eniu-theme';
 import { useScreenTopPadding } from '@/constants/layout';
-import { usePlan } from '@/features/auth/use-plan';
+import { useOrders } from '@/features/orders/orders-context';
 import { getMilestoneNotificationsEnabled, setMilestoneNotificationsEnabled } from '@/features/milestones/milestone-store';
 import { getOrderSoundEnabled, setOrderSoundEnabled } from '@/features/orders/order-sound';
 import { getPushKinds, setPushKind, type PushKinds } from '@/features/push/push';
@@ -24,7 +24,6 @@ export default function NotificationsScreen() {
   const { t } = useTranslation();
   const theme = useEniuTheme();
   const topPadding = useScreenTopPadding();
-  const { limits } = usePlan();
   const push = usePushToggle();
   const [kinds, setKinds] = useState<PushKinds | null>(null);
   const [orderSound, setOrderSound] = useState(true);
@@ -47,7 +46,7 @@ export default function NotificationsScreen() {
   }
 
   const on = push.preference === 'on';
-  const orders = Boolean(limits.allow_orders);
+  const orders = useOrders().available;
   const kindRows: { kind: keyof PushKinds; title: string; subtitle: string; show: boolean }[] = [
     { kind: 'orders', title: t("Pedidos nuevos"), subtitle: t("Uno por cada pedido que llega"), show: orders },
     { kind: 'ready', title: t("Pedidos listos"), subtitle: t("Cuando cocina marca un pedido como listo"), show: orders },

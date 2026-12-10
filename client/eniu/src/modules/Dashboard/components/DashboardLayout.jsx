@@ -125,7 +125,7 @@ export default function DashboardNav({ isOpen = false, onClose = () => {} }) {
         </div>
 
         <nav aria-label={t("Navegación del panel")} className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
-          {NAV_GROUPS.map((group) => (
+          {NAV_GROUPS.filter((group) => group.key !== "service" || !selectedBusiness?.menu_only).map((group) => (
             <div key={group.key} className={group.title ? "mt-5" : ""}>
               {group.title && (
                 <p className="mb-1.5 px-3 text-[11px] font-extrabold uppercase tracking-[1.2px] text-eniu-hero-muted">{t(group.title)}</p>

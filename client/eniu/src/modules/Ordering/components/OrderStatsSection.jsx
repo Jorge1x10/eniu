@@ -119,7 +119,7 @@ export default function OrderStatsSection({ businessId, timezone, currency = "MX
                 type="button"
                 aria-pressed={days === period.days}
                 disabled={locked}
-                title={locked ? t("Incluido en Esencial") : undefined}
+                title={locked ? t("Incluido en Pro") : undefined}
                 onClick={() => setDays(period.days)}
                 className={`min-h-11 cursor-pointer rounded-[11px] px-4 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-45 ${days === period.days ? "bg-eniu-surface shadow-[0_1px_3px_rgba(17,17,17,0.12)]" : "text-eniu-muted hover:text-eniu-text"}`}
               >
@@ -139,7 +139,7 @@ export default function OrderStatsSection({ businessId, timezone, currency = "MX
       {state.status === "error" && (
         <div className={`${CARD} p-6 text-center`}>
           <p role="alert" className="font-semibold">{state.message}</p>
-          {state.locked ? <div className="mt-4 flex justify-center"><PlanBadge /></div> : (
+          {state.locked ? <div className="mt-4 flex justify-center"><PlanBadge plan="pro" /></div> : (
             <button type="button" onClick={() => load()} className="mt-4 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-eniu-hero px-4 font-bold text-eniu-cream"><RefreshCw size={16} aria-hidden="true" /> {t("Reintentar")}</button>
           )}
         </div>

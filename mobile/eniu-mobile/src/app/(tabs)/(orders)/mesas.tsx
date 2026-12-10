@@ -92,9 +92,9 @@ export default function TablesScreen() {
 
       {loading ? <LoadingState label={t("Cargando mesas")} /> : locked && !tables.length ? (
         <View style={{ ...cardStyle(theme, 20), padding: 18, gap: 10 }}>
-          <Text style={{ color: theme.text, fontSize: 17, fontWeight: '900' }}>{t("Las mesas vienen con Esencial")}</Text>
+          <Text style={{ color: theme.text, fontSize: 17, fontWeight: '900' }}>{t("Las mesas vienen con Pro")}</Text>
           <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20 }}>{t("Cada mesa tiene su QR para que tus clientes pidan desde su celular; los pedidos llegan a Pedidos y se cobran en la Caja.")}</Text>
-          <Pressable accessibilityRole="link" onPress={() => router.push('/paywall')} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
+          <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/paywall', params: { plan: 'pro' } })} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
         </View>
       ) : !catalogues.length && !tables.length ? (
         <EmptyState title={t("Primero crea un menú")} description={t("El QR de cada mesa abre uno de tus menús.")} action={<Button onPress={() => router.push('/(tabs)/(menus)')}>{t("Ir a mis menús")}</Button>} />
