@@ -12,6 +12,85 @@ function TrustGroup({ items, hidden }) {
   )
 }
 
+/**
+ * La comanda de 58 mm que sale del teléfono en la portada. Es lo que Pro le
+ * suma al menú, así que es lo único que se mueve al cargar: se imprime una vez.
+ */
+function KitchenTicket({ ticket }) {
+  return (
+    <figure className="ticket" aria-label={ticket.label}>
+      <div className="ticket-paper">
+        <p className="ticket-business">{ticket.business}</p>
+        <p className="ticket-title">{ticket.title}</p>
+        <div className="ticket-row ticket-head"><strong>{ticket.table}</strong><span>{ticket.time}</span></div>
+        <ul>
+          {ticket.items.map(([quantity, name]) => (
+            <li key={name}><b>{quantity}</b><span>{name}</span></li>
+          ))}
+        </ul>
+        <p className="ticket-note">{ticket.note}</p>
+        <div className="ticket-row ticket-foot"><span>{ticket.station}</span></div>
+        <p className="ticket-footer">{ticket.footer}</p>
+      </div>
+    </figure>
+  )
+}
+
+function ProStepCard({ card }) {
+  return (
+    <div className="pro-card" aria-hidden="true">
+      <div className="pro-card-head"><strong>{card.heading}</strong><small>{card.meta}</small></div>
+      <ul>
+        {card.lines.map(([left, right]) => <li key={left + right}><span>{left}</span><span>{right}</span></li>)}
+      </ul>
+      <div className="pro-card-foot">
+        {card.total ? <strong>{card.total}</strong> : <span />}
+        <span className="pro-card-action">{card.action}</span>
+      </div>
+    </div>
+  )
+}
+
+function ProSection({ pro }) {
+  return (
+    <section className="pro-section" id="pro">
+      <div className="pro-inner">
+        <div className="pro-intro">
+          <div data-reveal>
+            <p className="eyebrow"><span /> {pro.eyebrow}</p>
+            <h2>{pro.title[0]}<br />{pro.title[1]}</h2>
+          </div>
+          <div className="pro-offer" data-reveal>
+            <p className="pro-lead">{pro.lead}</p>
+            <div className="pro-price"><sup>$</sup><strong>{pro.price}</strong><small>{pro.unit}<br />{pro.priceNote}</small></div>
+            <div className="pro-actions">
+              <a className="button ink" href={appUrl}>{pro.cta}</a>
+              <Link className="text-link" href="#planes">{pro.secondaryCta}</Link>
+            </div>
+          </div>
+        </div>
+
+        <ol className="pro-steps" aria-label={pro.stepsLabel}>
+          {pro.steps.map((step, index) => (
+            <li key={step.key} className={`pro-step step-${step.key}`} data-reveal style={{ '--reveal-delay': `${index * 90}ms` }}>
+              <span className="pro-step-number">{index + 1}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+              <ProStepCard card={step.card} />
+            </li>
+          ))}
+        </ol>
+
+        <div className="pro-extras" data-reveal>
+          <h3>{pro.extrasTitle}</h3>
+          <ul>{pro.extras.map((item) => <li key={item}>{item}</li>)}</ul>
+          <p>{pro.menuOnly}</p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function PlanCard({ plan, badge, delay }) {
   return (
     <article className={plan.featured ? 'plan-card featured' : 'plan-card'} data-reveal="zoom" style={{ '--reveal-delay': `${delay}ms` }}>
@@ -25,14 +104,14 @@ function PlanCard({ plan, badge, delay }) {
         {plan.features.map((item) => <li key={item}>{item}</li>)}
       </ul>
       <p className="plan-note">{plan.note}</p>
-      <a className={plan.featured ? 'button dark' : 'button outline'} href={appUrl}>{plan.cta}</a>
+      <a className={plan.featured ? 'button yellow' : 'button outline'} href={appUrl}>{plan.cta}</a>
     </article>
   )
 }
 
 export default function Home() {
   const content = useLanguage().content
-  const { hero, trust, features, steps, demo, pricing, social, finalCta } = content
+  const { hero, trust, features, steps, pro, demo, pricing, social, finalCta } = content
 
   return (
     <main>
@@ -43,15 +122,13 @@ export default function Home() {
           <p className="hero-lead">{hero.lead}</p>
           <div className="hero-actions">
             <a className="button primary" href={appUrl}>{hero.primaryCta}</a>
-            <Link className="text-link" href="onboarding">{hero.secondaryCta}</Link>
+            <Link className="text-link" href="#pro">{hero.secondaryCta}</Link>
           </div>
           <div className="hero-note"><strong>{hero.noteStrong}</strong> {hero.note}</div>
         </div>
 
         <div className="hero-visual" aria-label={hero.visualLabel}>
           <div className="sun-disc" />
-          <span className="sticker sticker-one">{hero.stickerOne[0]}<br />{hero.stickerOne[1]}</span>
-          <span className="sticker sticker-two">{hero.stickerTwo[0]}<br />{hero.stickerTwo[1]}</span>
           <div className="phone">
             <div className="phone-top"><span>9:41</span><i /></div>
             <div className="restaurant-cover">
@@ -73,7 +150,7 @@ export default function Home() {
               ))}
             </div>
           </div>
-          <div className="scan-card"><span className="mini-qr" aria-hidden="true" /><div><small>{hero.scanLabel}</small><strong>{hero.scanTitle}</strong></div></div>
+          <KitchenTicket ticket={hero.ticket} />
         </div>
       </section>
 
@@ -116,6 +193,8 @@ export default function Home() {
           ))}
         </ol>
       </section>
+
+      <ProSection pro={pro} />
 
       <section className="demo-section section-pad" id="demo">
         <div className="section-heading" data-reveal>

@@ -22,7 +22,7 @@ export default {
   },
 
   meta: {
-    home: 'Eniu — Tu menú, más simple y más tuyo',
+    home: 'Eniu — Menú digital, pedidos y caja para tu restaurante',
     onboarding: 'Primeros pasos con Eniu — Cómo funciona',
     support: 'Soporte — Eniu',
     terms: 'Términos y condiciones — Eniu',
@@ -37,7 +37,7 @@ export default {
     links: [
       ['#beneficios', 'Beneficios'],
       ['#como-funciona', 'Cómo funciona'],
-      ['#demo', 'Pruébalo'],
+      ['#pro', 'Eniu Pro'],
       ['#planes', 'Planes'],
       ['onboarding', 'Primeros pasos'],
     ],
@@ -46,18 +46,14 @@ export default {
   },
 
   hero: {
-    eyebrow: 'Tu menú. Más simple. Más tuyo.',
-    title: ['Convierte cada mesa en una ', 'oportunidad.'],
-    lead: 'Crea un menú digital atractivo, actualízalo cuando quieras y entiende qué buscan tus clientes. Sin complicaciones.',
+    eyebrow: 'Menú digital, pedidos y caja para tu restaurante',
+    title: ['Del menú en la mesa ', 'al corte de caja.'],
+    lead: 'Publica tu menú con QR gratis. Cuando quieras recibir pedidos, Eniu Pro los lleva de la mesa a la cocina, te ayuda a cobrar y te entrega el corte del día.',
     primaryCta: 'Crear mi menú gratis',
-    secondaryCta: 'Ver cómo funciona paso a paso',
+    secondaryCta: 'Conocer Eniu Pro',
     noteStrong: 'Sin tarjeta.',
-    note: 'Publica tu primer menú en minutos.',
-    visualLabel: 'Vista previa de un menú digital en Eniu',
-    stickerOne: ['MENÚ', 'DIGITAL'],
-    stickerTwo: ['FÁCIL', 'DE USAR'],
-    scanLabel: 'ESCANEA Y DESCUBRE',
-    scanTitle: 'Un menú que se siente tuyo.',
+    note: 'El menú es gratis; Pro cuesta $299 MXN al mes.',
+    visualLabel: 'Un menú digital en Eniu y la comanda que llega a la cocina',
     phone: {
       kicker: 'COCINA DE BARRIO',
       name: 'Casa Nopal',
@@ -67,15 +63,34 @@ export default {
         { name: 'Ensalada nopal', text: 'Queso fresco, jitomate y aguacate.', price: '$110' },
       ],
     },
+    // La comanda tal como sale de una impresora de 58 mm: es lo que Pro
+    // añade al menú, y por eso es lo que sale del teléfono en la portada.
+    ticket: {
+      label: 'Comanda impresa en la cocina',
+      business: 'CASA NOPAL',
+      title: 'Comanda',
+      table: 'Mesa 4',
+      time: '13:42',
+      items: [
+        ['2', 'Tacos de birria'],
+        ['1', 'Ensalada nopal'],
+        ['2', 'Agua de jamaica'],
+      ],
+      note: 'Sin cebolla en los tacos',
+      station: 'Cocina caliente',
+      footer: 'Pedido desde el QR de la mesa',
+    },
   },
 
   trust: {
     label: 'Ventajas principales',
     items: [
-      'HECHO PARA NEGOCIOS REALES',
-      'CAMBIOS AL INSTANTE',
-      'SIN DESCARGAR APPS',
-      'QR LISTO PARA COMPARTIR',
+      'Menú con QR',
+      'Pedidos desde la mesa',
+      'Comanda en cocina',
+      'Cobro con propina',
+      'Corte de caja',
+      'Sin descargar apps',
     ],
   },
 
@@ -101,6 +116,52 @@ export default {
       ['Diseña tu menú', 'Carga tus productos y elige una plantilla que se sienta como tu marca.'],
       ['Comparte tu QR', 'Publícalo en mesas, mostrador y redes. Los cambios se ven al instante.'],
     ],
+  },
+
+  pro: {
+    eyebrow: 'Eniu Pro',
+    title: ['Todo el servicio, ', 'en un solo lugar.'],
+    lead: 'Para restaurantes que ya reciben pedidos. El cliente pide desde su mesa, la cocina recibe la comanda y tú cobras y cierras el día sin libreta.',
+    price: '299',
+    unit: 'MXN al mes',
+    priceNote: 'Incluye todo lo del plan Esencial.',
+    cta: 'Contratar Pro',
+    secondaryCta: 'Comparar planes',
+    stepsLabel: 'Cómo viaja un pedido con Eniu Pro',
+    steps: [
+      {
+        key: 'order',
+        title: 'El cliente pide',
+        text: 'Escanea el QR de su mesa, arma su pedido y lo manda. También recibe pedidos para llevar y a domicilio.',
+        card: { heading: 'Pedido nuevo', meta: 'Mesa 4 · hace 1 min', lines: [['2', 'Tacos de birria'], ['1', 'Ensalada nopal'], ['2', 'Agua de jamaica']], total: '$470', action: 'Aceptar' },
+      },
+      {
+        key: 'kitchen',
+        title: 'La cocina recibe la comanda',
+        text: 'Sale en tu impresora de tickets, por Bluetooth o desde la computadora, o en pantalla. Cada estación ve sólo lo suyo.',
+        card: { heading: 'En preparación', meta: 'Cocina caliente', lines: [['2', 'Tacos de birria'], ['1', 'Ensalada nopal']], total: '', action: 'Listo' },
+      },
+      {
+        key: 'payment',
+        title: 'Cobras sin errores',
+        text: 'Efectivo, tarjeta o transferencia, con propina y varios métodos en la misma cuenta.',
+        card: { heading: 'Cobrar Mesa 4', meta: 'Cuenta cerrada', lines: [['Efectivo', '$300'], ['Tarjeta', '$170'], ['Propina', '$50']], total: '$520', action: 'Cobrado' },
+      },
+      {
+        key: 'close',
+        title: 'Cierras el día con tu corte',
+        text: 'Corte de caja con entradas, salidas y diferencia. Ventas, pedidos y lo más pedido, por día y por hora.',
+        card: { heading: 'Corte del día', meta: 'Caja cerrada a las 23:10', lines: [['Ventas', '$8,420'], ['Pedidos', '37'], ['Ticket promedio', '$228']], total: '', action: 'Imprimir corte' },
+      },
+    ],
+    extrasTitle: 'También en Pro',
+    extras: [
+      'Avisos de pedidos nuevos en la app y en el panel',
+      'Mesas con su propio QR y cuenta por mesa',
+      'Comanda separada por estación',
+      'Repartidores propios para pedidos a domicilio',
+    ],
+    menuOnly: 'Con Pro también puedes usar Eniu sólo como menú: apagas los pedidos cuando quieras y los vuelves a encender desde Configuración.',
   },
 
   demo: {
@@ -194,10 +255,10 @@ export default {
 
   pricing: {
     eyebrow: 'Planes y precios',
-    title: ['Empieza gratis.', 'Crece cuando ', 'lo necesites.'],
-    intro: 'Dos planes, sin letras chiquitas. El Básico publica tu menú hoy; el Esencial abre toda la personalización y las estadísticas completas.',
-    badge: 'MÁS COMPLETO',
-    currencyNote: 'Los precios se muestran en pesos mexicanos.',
+    title: ['Empieza gratis.', 'Paga cuando tu negocio ', 'lo pida.'],
+    intro: 'Tres planes, sin letras chiquitas. Básico publica tu menú hoy, Esencial lo hace tuyo y Pro suma pedidos, comanda y caja.',
+    badge: 'Para recibir pedidos',
+    currencyNote: 'Los precios se muestran en pesos mexicanos. Cancela cuando quieras.',
     footPrefix: '¿Dudas sobre qué incluye cada plan? ',
     footLink: 'Mira cómo funciona Eniu paso a paso',
     plans: [
@@ -217,7 +278,6 @@ export default {
           '3 plantillas y 5 tipografías',
           'Promociones para destacar platillos',
           'Visitas de los últimos 7 días',
-          'Actualizaciones ilimitadas',
         ],
         note: 'Tu menú muestra la insignia “Menú creado con ENIU”.',
         cta: 'Crear mi menú gratis',
@@ -229,20 +289,39 @@ export default {
         name: 'Esencial',
         price: '129',
         unit: 'MXN\nal mes',
-        pitch: 'Para negocios que ya viven de su menú y quieren personalizarlo y medirlo.',
+        pitch: 'Para que tu menú se vea como tu marca y sepas qué miran tus clientes.',
         inherits: 'Todo lo del plan Básico, y además:',
         features: [
           'Hasta 3 negocios',
           '5 menús por negocio',
           'Productos ilimitados',
           'Todas las plantillas y tipografías',
-          'Portada y fondo personalizados',
-          'Pantalla de bienvenida',
+          'Portada, fondo y pantalla de bienvenida',
           'Estadísticas completas: lo más visto y de dónde llegan',
           'Sin la insignia de Eniu',
         ],
-        note: 'Cancela cuando quieras desde tu cuenta.',
+        note: 'Sólo menú: no incluye pedidos ni caja.',
         cta: 'Contratar Esencial',
+        featured: false,
+      },
+      {
+        key: 'pro',
+        tag: 'Plan Pro',
+        name: 'Pro',
+        price: '299',
+        unit: 'MXN\nal mes',
+        pitch: 'Para restaurantes que reciben pedidos y quieren llevar su caja en orden.',
+        inherits: 'Todo lo del plan Esencial, y además:',
+        features: [
+          'Pedidos desde la mesa, con un QR por mesa',
+          'Pedidos para llevar y a domicilio',
+          'Comanda impresa o en pantalla, por estación',
+          'Caja: cobro, propina, movimientos y corte',
+          'Estadísticas de pedidos y ventas',
+          'Avisos de pedidos nuevos',
+        ],
+        note: 'Puedes apagar los pedidos y usarlo sólo como menú.',
+        cta: 'Contratar Pro',
         featured: true,
       },
     ],
@@ -259,12 +338,12 @@ export default {
   finalCta: {
     eyebrow: 'Tu siguiente mesa ya está esperando',
     title: ['Haz que elegir sea', 'parte de la experiencia.'],
-    lead: 'Crea, publica y comparte tu menú digital con Eniu.',
+    lead: 'Empieza con tu menú gratis y suma Eniu Pro cuando quieras recibir pedidos.',
     cta: 'Crear mi menú gratis',
   },
 
   footer: {
-    blurb: 'Menús digitales para negocios que quieren crecer. Crea, publica y comparte tu carta en minutos.',
+    blurb: 'Menú digital, pedidos y caja para restaurantes que quieren crecer. Publica tu carta en minutos.',
     productTitle: 'Producto',
     contactTitle: 'Contacto',
     benefits: 'Beneficios',
@@ -344,8 +423,9 @@ export default {
     faq: [
       ['¿Necesito descargar algo?', 'No. Tus clientes abren tu menú desde el navegador al escanear el código QR, y tú administras todo desde el panel web o la app de Eniu.'],
       ['¿Puedo cambiar mi menú después de imprimir el QR?', 'Sí. El código QR siempre apunta al mismo enlace, así que puedes cambiar productos, fotos y precios las veces que quieras sin volver a imprimir.'],
-      ['¿Qué pasa si cambio de plan?', 'Tu contenido se queda como está. Si bajas de plan, las funciones exclusivas se desactivan y vuelven a estar disponibles cuando reactivas el plan Esencial.'],
-      ['¿Puedo tener más de un negocio?', 'Con el plan Básico administras un negocio. El plan Esencial permite hasta tres, cada uno con sus propios menús.'],
+      ['¿Qué pasa si cambio de plan?', 'Tu contenido se queda como está. Si bajas de plan, las funciones exclusivas se desactivan y vuelven cuando lo reactivas. Al bajar de Pro, los pedidos se apagan y tus cortes de caja anteriores se quedan.'],
+      ['¿Puedo tener más de un negocio?', 'Con el plan Básico administras un negocio. Esencial y Pro permiten hasta tres, cada uno con sus propios menús.'],
+      ['¿Necesito Pro para tener mi menú?', 'No. El menú funciona en Básico y en Esencial. Pro es para recibir pedidos, mandar la comanda a la cocina y llevar la caja.'],
     ],
   },
 
@@ -375,7 +455,7 @@ export default {
       },
       {
         question: 'Cambié de plan y perdí funciones',
-        answer: 'Al bajar de plan, lo que no incluye se desactiva: la portada, el fondo, la pantalla de bienvenida y las estadísticas. No se borra nada. En cuanto reactivas el plan Esencial vuelve todo tal como lo tenías.',
+        answer: 'Al bajar de plan, lo que no incluye se desactiva: de Esencial, la portada, el fondo, la pantalla de bienvenida y las estadísticas; de Pro, los pedidos, las mesas y la caja. No se borra nada, y tus cortes de caja anteriores se quedan. En cuanto reactivas el plan vuelve todo tal como lo tenías.',
       },
       {
         question: 'Quiero cancelar mi suscripción',
