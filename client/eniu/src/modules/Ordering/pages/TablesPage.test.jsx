@@ -124,7 +124,7 @@ describe("TablesPage", () => {
     it("explica que las mesas son de pago y no ofrece crearlas", async () => {
       mocks.service.listTables.mockResolvedValue({ ok: true, data: { tables: [] } });
       renderPage();
-      expect(await screen.findByRole("heading", { name: "Las mesas vienen con Esencial" })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "Las mesas vienen con Pro" })).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Agregar mesas" })).not.toBeInTheDocument();
     });
 

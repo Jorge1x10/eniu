@@ -25,7 +25,7 @@ const ICONS: Record<string, TabIconRenderer> = {
 export default function TabsLayout() {
   const { user, isLoading } = useAuth();
   if (isLoading) return <FullScreenLoader />;
-  if (!user) return <Redirect href="/(auth)/login" />;
+  if (!user) return <Redirect href="/(auth)/welcome" />;
   // Una sola consulta en vivo de pedidos para toda la app: la pestaña, su
   // globo de pendientes e Inicio leen de aquí.
   return <OrdersProvider><PushBridge /><EniuTabs /></OrdersProvider>;

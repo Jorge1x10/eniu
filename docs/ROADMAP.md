@@ -122,6 +122,14 @@ equipo.
   sesiones en la app; filtro de agotados y "Marcar agotado" a un clic en el
   panel (y chip "Agotados" en la app); sonido de pedido nuevo en la app, con
   interruptor en Ajustes.
+- ~~Rediseño v3 de la app~~: hecho, a partir del diseño de Claude Design.
+  Barra de pestañas flotante, Inicio, Pedidos, Comanda, Cobrar, Caja, Menús
+  (los productos se editan dentro del menú), Diseño y plantilla, Analíticas,
+  Ajustes y Plan (sin prueba gratis). Lo nuevo que el diseño prometía:
+  avisos de pedido listo y de metas de vistas, con lo que recibe cada
+  teléfono en Ajustes › Avisos, y horario de atención por día ("Abierto ·
+  Cierra a las 23:00" en el menú). No hay estado "Entregado": lo listo se
+  cobra en Cobrar y lo de domicilio pasa por "Salió a entregar".
 - ~~La app al nivel del panel~~: hecho (estadísticas de pedidos, "Pedidos
   hoy", filtro por tipo de pedido y ajuste de para llevar y a domicilio).
   La comanda impresa llegó con el Bluetooth de 58 mm. Lo que sigue sólo en
@@ -133,7 +141,12 @@ equipo.
   entra con la misma cuenta, sin roles ni PIN.
 - ~~**Plan gratuito**~~: decidido. Lo gratis es el menú. Pedidos (mesa, para
   llevar y a domicilio), mesas y QR, comanda, caja y estadísticas de pedidos
-  son de pago (Esencial y Pro), sin prueba gratuita. Los planes no cambian.
+  son de pago, sin prueba gratuita.
+- ~~**Esencial y Pro**~~: decidido. Esencial es el menú completo (todas las
+  plantillas, varios menús y negocios, analíticas completas) sin pedidos. Pro
+  es Esencial más pedidos, mesas y QR, comanda, caja y para llevar/domicilio.
+  Con Pro, el negocio puede seguir usando Eniu sólo como menú (Ajustes). El
+  precio de Pro sale del stress test.
 - ~~**Impresora**~~: decidido. Cualquier térmica de 80 o 58 mm instalada en el
   equipo (la más común en México es la Epson TM-T20; Star TSP143 y genéricas
   ESC/POS también sirven). Bluetooth de 58 mm, con la app.

@@ -20,7 +20,7 @@ function initialOf(name: string) {
  * oscura de Inicio; `variant="light"` (por defecto) es la tarjeta clara que
  * aparece en Menús, Analíticas y Ajustes.
  */
-export function BusinessSwitcher({ variant = 'light' }: { variant?: 'light' | 'dark' | 'inline' }) {
+export function BusinessSwitcher({ variant = 'light' }: { variant?: 'light' | 'dark' | 'inline' | 'title' }) {
   const { t } = useTranslation();
 
   const theme = useEniuTheme();
@@ -50,6 +50,17 @@ export function BusinessSwitcher({ variant = 'light' }: { variant?: 'light' | 'd
     >
       <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 14, fontWeight: '700' }}>{selectedBusiness.name}</Text>
       <ChevronDownIcon color={theme.muted} size={10} />
+    </Pressable>
+  ) : variant === 'title' ? (
+    // `title`: el nombre del negocio es el título de Inicio, con su flecha.
+    <Pressable
+      onPress={() => setOpen(true)}
+      accessibilityRole="button"
+      accessibilityLabel={t("Cambiar de negocio. Negocio actual: {{name}}", { name: selectedBusiness.name })}
+      style={({ pressed }) => ({ alignSelf: 'flex-start', maxWidth: '100%', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}
+    >
+      <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, color: theme.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.5 }}>{selectedBusiness.name}</Text>
+      <ChevronDownIcon color={theme.text} size={13} />
     </Pressable>
   ) : null;
 

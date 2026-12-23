@@ -4,9 +4,11 @@ import Svg, { Circle } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 
 import { MesaBadge } from '@/components/orders/mesa-badge';
+import { PlaceBadge } from '@/components/orders/place-badge';
 import { StatusChip } from '@/components/orders/status-chip';
 import { TrashIcon } from '@/components/ui/icons';
 import { useEniuTheme } from '@/constants/eniu-theme';
+import { elapsed, liveUnits } from '@/features/orders/order-display';
 import { orderTime } from '@/features/orders/orders-context';
 import { currentLocale } from '@/i18n/formats';
 import type { Order, OrderItem, OrderStatus, TableLabel } from '@/types/models';
@@ -39,8 +41,14 @@ type Props = {
   order: Order;
   table: TableLabel;
   currency: Intl.NumberFormat;
-  /** `table`: encabezado "DAVID · 13:40" (vista por mesa). `status`: con la insignia de mesa. */
-  variant?: 'table' | 'status';
+  /**
+   * `table`: encabezado "DAVID · 13:40" (vista por mesa). `status`: con la
+   * insignia de mesa. `full`: la comanda a pantalla completa, con el nombre
+   * grande y el total destacado; sus botones los pone la pantalla.
+   */
+  variant?: 'table' | 'status' | 'full';
+  /** Con `full`: lo que lleva la cuenta entera, si tiene más pedidos. */
+  accountTotal?: string;
   /** Color de lo que hay detrás, para recortar las orillas. */
   backdrop?: string;
   onAdvance: (status: Exclude<OrderStatus, 'pending'>) => Promise<void>;
@@ -60,7 +68,7 @@ const NEXT: Partial<Record<OrderStatus, { status: Exclude<OrderStatus, 'pending'
  * en monoespaciada y las notas de cocina resaltadas. Quitar un producto se
  * confirma en el mismo renglón.
  */
-export function OrderTicket({ order, table, currency, variant = 'status', backdrop, onAdvance, onReject, onRemoveItem, onPrint }: Props) {
+export function OrderTicket({ order, table, currency, variant = 'status', accountTotal, backdrop, onAdvance, onReject, onRemoveItem, onPrint }: Props) {
   const { t } = useTranslation();
   const theme = useEniuTheme();
   const isDark = useColorScheme() === 'dark';
@@ -72,6 +80,7 @@ export function OrderTicket({ order, table, currency, variant = 'status', backdr
   const canRemove = order.status !== 'ready' && order.status !== 'on_the_way' && order.status !== 'cancelled';
   const liveItems = order.items.filter((item) => !item.is_cancelled);
   const count = liveItems.reduce((sum, item) => sum + item.quantity, 0);
+  const full = variant === 'full';
   const time = orderTime(order.created_at, currentLocale());
   // A domicilio, lo listo sale con el repartidor. Entregado es cobrar.
   const next = NEXT[order.status] ?? (order.status === 'ready' && table.delivery ? { status: 'on_the_way' as const, label: 'Salió a entregar' } : undefined);
@@ -85,7 +94,17 @@ export function OrderTicket({ order, table, currency, variant = 'status', backdr
     <View style={{ ...(isDark ? null : { ...theme.cardShadow, shadowOpacity: 0.1 }) }}>
       <TicketEdge color={behind} paper={theme.ticketPaper} />
       <View style={{ backgroundColor: theme.ticketPaper, paddingHorizontal: 16, paddingVertical: 6 }}>
-        {variant === 'table' ? (
+        {full ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, paddingTop: 12 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <Text style={{ fontFamily: MONO, color: ink, fontSize: 22, fontWeight: '800', letterSpacing: 0.5 }}>{order.diner_name.toUpperCase()}</Text>
+              <Text style={{ fontFamily: MONO, color: inkMuted, fontSize: 12 }}>
+                {time} · {elapsed(order.created_at, t)}{table.delivery ? ` · ${table.delivery.zone}` : table.takeaway && table.phone ? ` · ${table.phone}` : ''}
+              </Text>
+            </View>
+            <PlaceBadge table={table} tone="ink" size={54} />
+          </View>
+        ) : variant === 'table' ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <Text style={{ fontFamily: MONO, color: ink, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 }}>{order.diner_name.toUpperCase()} · {time}</Text>
             <StatusChip status={order.status} />
@@ -154,6 +173,22 @@ export function OrderTicket({ order, table, currency, variant = 'status', backdr
 
         <Rule />
 
+        {full ? (
+          <View style={{ gap: 10, paddingBottom: 10 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+              <Text style={{ fontFamily: MONO, color: inkMuted, fontSize: 13 }}>
+                {liveItems.length === 1 ? t("1 producto") : t("{{count}} productos", { count: liveItems.length })} · {count === 1 ? t("1 pieza") : t("{{count}} piezas", { count: liveUnits(order) })}
+              </Text>
+              {accountTotal && order.status !== 'pending' && Number(accountTotal) !== Number(order.total) ? (
+                <Text style={{ fontFamily: MONO, color: inkMuted, fontSize: 13 }}>{t("Cuenta: {{amount}}", { amount: currency.format(Number(accountTotal)) })}</Text>
+              ) : null}
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <Text style={{ fontFamily: MONO, color: ink, fontSize: 15, fontWeight: '800' }}>{t("TOTAL")}</Text>
+              <Text style={{ fontFamily: MONO, color: ink, fontSize: 26, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{currency.format(Number(order.total))}</Text>
+            </View>
+          </View>
+        ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ fontFamily: MONO, color: inkMuted, fontSize: 14 }}>{count === 1 ? t("1 producto") : t("{{count}} productos", { count })}</Text>
           {onPrint && order.status !== 'pending' && order.status !== 'cancelled' ? (
@@ -170,8 +205,9 @@ export function OrderTicket({ order, table, currency, variant = 'status', backdr
           ) : null}
           <Text style={{ fontFamily: MONO, color: ink, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{currency.format(Number(order.total))}</Text>
         </View>
+        )}
 
-        {order.status === 'pending' ? (
+        {full ? null : order.status === 'pending' ? (
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12, marginBottom: 6 }}>
             <Pressable accessibilityRole="button" onPress={onReject} style={({ pressed }) => ({ minHeight: 50, paddingHorizontal: 18, borderRadius: 14, borderWidth: 1.5, borderColor: 'rgba(198,40,40,0.4)', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
               <Text style={{ color: '#C62828', fontSize: 16, fontWeight: '800' }}>{t("Rechazar")}</Text>

@@ -14,14 +14,14 @@ export function GroupedList({ title, footer, children }: PropsWithChildren<{ tit
   return (
     <View style={{ gap: 8 }}>
       {title ? (
-        <Text accessibilityRole="header" style={{ color: theme.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', paddingHorizontal: 4 }}>
+        <Text accessibilityRole="header" style={{ color: theme.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase', paddingHorizontal: 4 }}>
           {title}
         </Text>
       ) : null}
       <View style={{ ...cardStyle(theme, 20), overflow: 'hidden' }}>
         {rows.map((row, index) => (
           <Fragment key={index}>
-            {index > 0 ? <View style={{ height: 1, backgroundColor: theme.border, marginLeft: 16 }} /> : null}
+            {index > 0 ? <View style={{ height: 1, backgroundColor: theme.border }} /> : null}
             {row}
           </Fragment>
         ))}
@@ -49,17 +49,17 @@ type RowProps = {
 export function ListRow({ title, subtitle, value, icon, trailing, onPress, destructive = false, accessibilityLabel }: RowProps) {
   const theme = useEniuTheme();
   const content = (
-    <View style={{ minHeight: subtitle ? 62 : 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 }}>
+    <View style={{ minHeight: subtitle ? 62 : 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10 }}>
       {icon ? (
         <View style={{ width: 36, height: 36, borderRadius: 11, borderCurve: 'continuous', backgroundColor: theme.yellow, alignItems: 'center', justifyContent: 'center' }}>
           {icon}
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={{ color: destructive ? theme.danger : theme.text, fontSize: 16, fontWeight: '600', textAlign: destructive && !icon ? 'center' : 'left' }}>{title}</Text>
+        <Text style={{ color: destructive ? theme.danger : theme.text, fontSize: 15, fontWeight: '700', textAlign: destructive && !icon ? 'center' : 'left' }}>{title}</Text>
         {subtitle ? <Text style={{ color: theme.muted, fontSize: 13 }}>{subtitle}</Text> : null}
       </View>
-      {value ? <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 15, maxWidth: '45%' }}>{value}</Text> : null}
+      {value ? <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 14, maxWidth: '45%' }}>{value}</Text> : null}
       {trailing ?? (onPress && !destructive ? <ChevronRightIcon color={theme.muted} size={12} /> : null)}
     </View>
   );

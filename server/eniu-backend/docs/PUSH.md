@@ -1,4 +1,4 @@
-# Avisos push de pedidos nuevos
+# Avisos push
 
 Cada pedido que entra (en la mesa, para llevar o a domicilio) manda un aviso
 a los teléfonos de la cuenta dueña del negocio, aunque la app esté cerrada o
@@ -32,6 +32,26 @@ Al tocar el aviso, la app abre Pedidos en el negocio del pedido.
 
 El panel web no usa esto: avisa con la pestaña abierta (sonido y aviso del
 navegador).
+
+## Avisos además del pedido nuevo
+
+| Aviso | Cuándo | Título | `data.type` |
+| --- | --- | --- | --- |
+| Pedido listo | El pedido pasa a "listo" (`PATCH …/orders/<id>` con `ready`) | "Pedido listo · Mesa 4", "Listo para entregar · Ana", "Listo para enviar · Carlos" | `order_ready` |
+| Meta de vistas | El menú cruza 1, 50, 100, 500, 1000, 5000 o 10000 vistas | "¡Primera visita a tu menú!", "Tu menú llegó a 100 vistas" | `views_milestone` (con `catalogue_id`, `milestone`) |
+
+La meta se revisa al registrar vistas del menú público y se guarda en
+`catalogue.views_milestone`: cada una se avisa una sola vez, y si se cruzan
+varias de golpe sólo la más alta. La migración marca como ya avisadas las
+metas alcanzadas antes de existir este aviso.
+
+## Qué avisos recibe cada teléfono
+
+Cada teléfono elige: `{"orders", "ready", "milestones"}`, todas encendidas al
+registrarlo. Se mandan en `POST /api/push/devices` (opcional,
+`"preferences"`) o se cambian con `PATCH /api/push/devices` y
+`{"token", "preferences": {"ready": false}}`; ambos responden el teléfono con
+sus preferencias. En la app: Ajustes → Avisos.
 
 ## Configuración
 

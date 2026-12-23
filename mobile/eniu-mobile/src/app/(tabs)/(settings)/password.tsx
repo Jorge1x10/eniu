@@ -93,7 +93,7 @@ export default function PasswordScreen() {
         {hasPassword ? (
           <>
             <PasswordField label={t("Contraseña actual")} value={form.current} onChangeText={update('current')} autoComplete="current-password" textContentType="password" />
-            <PasswordField label={t("Nueva contraseña")} value={form.next} onChangeText={update('next')} autoComplete="new-password" textContentType="newPassword" hint={t("Entre 8 y 128 caracteres.")} showStrength />
+            <PasswordField label={t("Nueva contraseña")} value={form.next} onChangeText={update('next')} autoComplete="new-password" textContentType="newPassword" showRequirement />
             <PasswordField label={t("Confirmar contraseña")} value={form.confirmation} onChangeText={update('confirmation')} autoComplete="new-password" textContentType="newPassword" />
             <Button onPress={changePassword} loading={busy === 'password'} disabled={busy !== null && busy !== 'password'}>{t("Cambiar contraseña")}</Button>
           </>

@@ -9,10 +9,10 @@ import { useEniuTheme } from '@/constants/eniu-theme';
 export type TabIconRenderer = (color: string) => ReactNode;
 
 /**
- * Barra de pestañas flotante: una pastilla de 64 de alto, a 16 de los lados y
- * despegada del borde inferior. La pestaña activa se invierte (en claro, fondo
- * oscuro con ícono amarillo; en oscuro, fondo amarillo) para que se vea de un
- * vistazo dónde se está.
+ * Barra de pestañas flotante (diseño v3): una pastilla oscura de 64 de alto, a
+ * 14 de los lados y despegada del borde inferior. La pestaña activa es una
+ * pastilla amarilla con ícono y texto oscuros; las demás, en gris cálido. El
+ * globo de pedidos por aceptar es amarillo, como todo lo que pide actuar.
  *
  * Va en el flujo, no superpuesta: así ninguna pantalla tiene que reservarle
  * espacio al final de su contenido.
@@ -28,22 +28,22 @@ export function EniuTabBar({ state, descriptors, navigation, icons }: BottomTabB
   });
 
   return (
-    <View style={{ backgroundColor: theme.background, paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 16) + 8 }}>
+    <View style={{ backgroundColor: theme.background, paddingHorizontal: 14, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 14) + 6 }}>
       <View
         accessibilityRole="tablist"
         style={{
-          height: 64, borderRadius: 22, borderCurve: 'continuous', flexDirection: 'row', alignItems: 'center', padding: 6, gap: 4,
-          backgroundColor: isDark ? theme.surface : '#FFFFFF',
+          height: 64, borderRadius: 32, borderCurve: 'continuous', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 2,
+          backgroundColor: isDark ? theme.surface : '#141210',
           borderWidth: isDark ? 1 : 0, borderColor: theme.border,
-          ...(isDark ? null : { ...theme.cardShadow, shadowOpacity: 0.12 }),
+          ...(isDark ? null : { shadowColor: '#141210', shadowOffset: { width: 0, height: 14 }, shadowOpacity: 0.3, shadowRadius: 28, elevation: 10 }),
         }}
       >
         {routes.map((route) => {
           const { options } = descriptors[route.key];
           const focused = state.routes[state.index]?.key === route.key;
           const label = options.title ?? route.name;
-          const color = focused ? (isDark ? theme.onYellow : theme.yellow) : theme.muted;
-          const labelColor = focused ? (isDark ? theme.onYellow : theme.heroText) : theme.muted;
+          const color = focused ? theme.onYellow : theme.heroMuted;
+          const labelColor = color;
           const badge = options.tabBarBadge;
 
           function onPress() {
@@ -63,20 +63,20 @@ export function EniuTabBar({ state, descriptors, navigation, icons }: BottomTabB
               onPress={onPress}
               onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
               style={({ pressed }) => ({
-                flex: 1, height: 52, borderRadius: 17, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', gap: 3,
-                backgroundColor: focused ? (isDark ? theme.yellow : theme.authHero) : 'transparent',
+                flex: 1, height: 52, borderRadius: 26, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', gap: 3,
+                backgroundColor: focused ? theme.yellow : 'transparent',
                 opacity: pressed && !focused ? 0.6 : 1,
               })}
             >
               <View>
                 {icons[route.name]?.(color)}
                 {badge !== undefined ? (
-                  <View style={{ position: 'absolute', top: -6, right: -12, minWidth: 18, height: 18, borderRadius: 99, paddingHorizontal: 5, backgroundColor: theme.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: isDark ? theme.surface : '#FFFFFF' }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{badge}</Text>
+                  <View style={{ position: 'absolute', top: -6, right: -10, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: theme.yellow, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: focused ? theme.yellow : (isDark ? theme.surface : '#141210') }}>
+                    <Text style={{ color: theme.onYellow, fontSize: 11, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{badge}</Text>
                   </View>
                 ) : null}
               </View>
-              <Text numberOfLines={1} style={{ color: labelColor, fontSize: 11, fontWeight: '700' }}>{label}</Text>
+              <Text numberOfLines={1} style={{ color: labelColor, fontSize: 10, fontWeight: '700' }}>{label}</Text>
             </Pressable>
           );
         })}

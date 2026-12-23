@@ -55,7 +55,15 @@ export function DownloadIcon({ color, size = 16 }: IconProps) {
 }
 
 export function QrIcon({ color, size = 14 }: IconProps) {
-  return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none"><Rect x={9} y={9} width={11} height={11} rx={2} stroke={color} strokeWidth={2} /><Path d="M5 15V6a1 1 0 0 1 1-1h9" stroke={color} strokeWidth={2} strokeLinecap="round" /></Svg>;
+  // Tres esquinas de búsqueda y unos módulos sueltos: se lee como QR aun a 14 px.
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect x={3.5} y={3.5} width={7} height={7} rx={1.5} stroke={color} strokeWidth={2} />
+      <Rect x={13.5} y={3.5} width={7} height={7} rx={1.5} stroke={color} strokeWidth={2} />
+      <Rect x={3.5} y={13.5} width={7} height={7} rx={1.5} stroke={color} strokeWidth={2} />
+      <Path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5h1.5M18.5 14H20" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+    </Svg>
+  );
 }
 
 /** Productos — etiqueta de precio */

@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { PropsWithChildren, ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -6,9 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { BrandLine } from '@/components/brand-line';
-import { cardStyle, eniuDark, useEniuTheme } from '@/constants/eniu-theme';
 import { ChevronLeftIcon } from '@/components/ui/icons';
-import { ProgressSteps } from '@/components/ui/progress-steps';
+import { cardStyle, useEniuTheme } from '@/constants/eniu-theme';
 
 /**
  * Entrada de las pantallas de acceso: el contenido aparece subiendo desde
@@ -19,35 +17,54 @@ import { ProgressSteps } from '@/components/ui/progress-steps';
  */
 const REVEAL_MS = 500;
 const REVEAL_STAGGER_MS = 80;
-const reveal = (delay = 0) => FadeInDown.duration(REVEAL_MS).delay(delay);
+export const reveal = (delay = 0) => FadeInDown.duration(REVEAL_MS).delay(delay);
 
-/** El encabezado es oscuro en los dos modos, así que su texto siempre es claro. */
-const ON_HERO = eniuDark.heroText;
+/**
+ * Volver: círculo de 44. `light` es blanco con sombra (sobre la crema);
+ * `dark`, translúcido sobre el bloque oscuro.
+ */
+export function BackButton({ onPress, tone = 'light' }: { onPress: () => void; tone?: 'light' | 'dark' }) {
+  const { t } = useTranslation();
+  const theme = useEniuTheme();
+  const dark = tone === 'dark';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("Volver")}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        ...(dark ? { backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 22 } : cardStyle(theme, 22)),
+        width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <ChevronLeftIcon color={dark ? theme.heroText : theme.text} size={16} />
+    </Pressable>
+  );
+}
 
 type HeroProps = PropsWithChildren<{
   variant?: 'hero';
   headline: ReactNode;
-  /** `md` acorta el encabezado 24 pt y baja el titular, para formularios más largos. */
-  heroSize?: 'lg' | 'md';
+  onBack?: () => void;
 }>;
 
 type CompactProps = PropsWithChildren<{
   variant: 'compact';
   title: string;
   subtitle: string;
-  step?: { current: number; total: number };
   onBack?: () => void;
+  /** A la derecha de Volver, p. ej. el enlace "Iniciar sesión". */
+  headerRight?: ReactNode;
 }>;
 
-function Frame({ children, contentStyle }: PropsWithChildren<{ contentStyle?: object }>) {
-  const theme = useEniuTheme();
+function Frame({ children, backgroundColor, contentStyle }: PropsWithChildren<{ backgroundColor: string; contentStyle?: object }>) {
   return (
-    <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: theme.background }}>
+    <KeyboardAvoidingView behavior={process.env.EXPO_OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor }}>
       <ScrollView
         contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="handled"
-        style={{ backgroundColor: theme.background }}
-        contentContainerStyle={[{ flexGrow: 1, backgroundColor: theme.background }, contentStyle]}
+        style={{ backgroundColor }}
+        contentContainerStyle={[{ flexGrow: 1 }, contentStyle]}
       >
         {children}
       </ScrollView>
@@ -55,65 +72,54 @@ function Frame({ children, contentStyle }: PropsWithChildren<{ contentStyle?: ob
   );
 }
 
-function HeroShell({ headline, heroSize = 'lg', children }: HeroProps) {
+/** Bloque oscuro con el titular y, debajo, la hoja crema con el formulario. */
+function HeroShell({ headline, onBack, children }: HeroProps) {
   const theme = useEniuTheme();
   const insets = useSafeAreaInsets();
-  const large = heroSize === 'lg';
   return (
-    <Frame>
-      <View style={{ height: insets.top + (large ? 240 : 216), backgroundColor: theme.authHero, overflow: 'hidden', paddingHorizontal: 24, paddingTop: insets.top + 12, paddingBottom: 28 + 14, justifyContent: 'space-between' }}>
-        <BrandLine color={theme.yellow} width={214} height={200} style={{ position: 'absolute', right: -14, top: insets.top + 24 }} />
-        {/* La marca arriba: el ícono de la app y la palabra, como en la tienda. */}
-        <View accessible accessibilityLabel="Eniu" style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-          <Image source={require('../../assets/brand/app-icon-dark.png')} style={{ width: 34, height: 34, borderRadius: 9 }} contentFit="cover" />
-          <Text style={{ color: ON_HERO, fontSize: 22, fontWeight: '900', letterSpacing: -0.6 }}>eniu</Text>
-        </View>
-        <Animated.View entering={reveal()}>
-          <Text accessibilityRole="header" style={{ color: ON_HERO, fontSize: large ? 36 : 34, lineHeight: large ? 38 : 36, fontWeight: '900', letterSpacing: -1.4 }}>
+    <Frame backgroundColor={theme.authHero}>
+      <View style={{ backgroundColor: theme.authHero, overflow: 'hidden', paddingTop: insets.top + 8, paddingHorizontal: 20 }}>
+        {/* Más a la derecha y más arriba que en Bienvenida: aquí el titular es
+            más ancho y la línea no debe cruzarlo. */}
+        <BrandLine color={theme.yellow} width={260} height={240} strokeWidth={1.8} style={{ position: 'absolute', right: -130, top: insets.top - 70 }} />
+        <View style={{ minHeight: 44 }}>{onBack ? <BackButton tone="dark" onPress={onBack} /> : null}</View>
+        <Animated.View entering={reveal()} style={{ paddingTop: 64, paddingBottom: 32, paddingHorizontal: 4 }}>
+          <Text accessibilityRole="header" style={{ color: theme.heroText, fontSize: 40, lineHeight: 42, fontWeight: '800', letterSpacing: -1.2 }}>
             {headline}
           </Text>
         </Animated.View>
       </View>
       <View
         style={{
-          flex: 1, marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderCurve: 'continuous',
-          backgroundColor: theme.background, paddingTop: 22, paddingHorizontal: 24, paddingBottom: insets.bottom + 16,
+          flex: 1, borderTopLeftRadius: 32, borderTopRightRadius: 32, borderCurve: 'continuous',
+          backgroundColor: theme.background, paddingTop: 28, paddingHorizontal: 20, paddingBottom: insets.bottom + 16,
         }}
       >
-        {/* La hoja se queda quieta (si se moviera dejaría ver el encabezado
+        {/* La hoja se queda quieta (si se moviera dejaría ver el bloque oscuro
             por sus esquinas); lo que entra es su contenido. */}
-        <Animated.View entering={reveal(REVEAL_STAGGER_MS)} style={{ flex: 1, gap: 16 }}>{children}</Animated.View>
+        <Animated.View entering={reveal(REVEAL_STAGGER_MS)} style={{ flex: 1, gap: 18 }}>{children}</Animated.View>
       </View>
     </Frame>
   );
 }
 
-function CompactShell({ title, subtitle, step, onBack, children }: CompactProps) {
-  const { t } = useTranslation();
+/** Pantalla clara: Volver, título grande y el formulario. */
+function CompactShell({ title, subtitle, onBack, headerRight, children }: CompactProps) {
   const theme = useEniuTheme();
   const insets = useSafeAreaInsets();
   return (
-    <Frame contentStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 24, paddingBottom: insets.bottom + 16 }}>
+    <Frame backgroundColor={theme.background} contentStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: insets.bottom + 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44 }}>
-        {onBack ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("Volver")}
-            onPress={onBack}
-            style={({ pressed }) => ({ ...cardStyle(theme, 14), width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
-          >
-            <ChevronLeftIcon color={theme.text} size={14} />
-          </Pressable>
-        ) : <View />}
-        {step ? <ProgressSteps current={step.current} total={step.total} /> : null}
+        {onBack ? <BackButton onPress={onBack} /> : <View />}
+        {headerRight}
       </View>
-      <Animated.View entering={reveal()} style={{ marginTop: 36, gap: 8 }}>
-        <Text accessibilityRole="header" style={{ color: theme.text, fontSize: 32, lineHeight: 35, fontWeight: '900', letterSpacing: -1.1 }}>{title}</Text>
+      <Animated.View entering={reveal()} style={{ marginTop: 24, gap: 8 }}>
+        <Text accessibilityRole="header" style={{ color: theme.text, fontSize: 32, lineHeight: 35, fontWeight: '800', letterSpacing: -0.8 }}>{title}</Text>
         <Text style={{ color: theme.muted, fontSize: 15, lineHeight: 22 }}>{subtitle}</Text>
       </Animated.View>
       {/* Cada pantalla pone un `<View style={{ flex: 1 }} />` antes de su CTA
           para que quede abajo. */}
-      <Animated.View entering={reveal(REVEAL_STAGGER_MS)} style={{ flex: 1, marginTop: 28, gap: 16 }}>{children}</Animated.View>
+      <Animated.View entering={reveal(REVEAL_STAGGER_MS)} style={{ flex: 1, marginTop: 28, gap: 18 }}>{children}</Animated.View>
     </Frame>
   );
 }
@@ -122,14 +128,14 @@ export function AuthShell(props: HeroProps | CompactProps) {
   return props.variant === 'compact' ? <CompactShell {...props} /> : <HeroShell {...props} />;
 }
 
-/** Separador "o con tu correo" entre los botones sociales y el formulario. */
+/** Separador "o" entre el formulario y los botones de Apple y Google. */
 export function AuthDivider() {
   const { t } = useTranslation();
   const theme = useEniuTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1, height: 1, backgroundColor: theme.border }} />
-      <Text style={{ color: theme.muted, fontSize: 13 }}>{t("o con tu correo")}</Text>
+      <Text style={{ color: theme.muted, fontSize: 13 }}>{t("o")}</Text>
       <View style={{ flex: 1, height: 1, backgroundColor: theme.border }} />
     </View>
   );

@@ -75,13 +75,15 @@ PLANS = {
         "analytics_summary": True,
         "allow_splash": True,
         "show_eniu_badge": False,
-        "allow_orders": True,
+        # Esencial es el menú completo. Los pedidos son lo que distingue a Pro.
+        "allow_orders": False,
     },
 }
 
-# Pro todavía no tiene funciones propias: hereda Esencial para poder venderlo
-# mientras se construye lo que lo diferencia.
-PLANS[PRO] = {**PLANS[ESSENTIAL], "name": "Plan Pro"}
+# Pro: todo Esencial más la operación del restaurante — pedidos (mesa, para
+# llevar y a domicilio), mesas y QR, comanda, caja y estadísticas de pedidos.
+# Quien lo tiene puede seguir usando Eniu sólo como menú (`Business.menu_only`).
+PLANS[PRO] = {**PLANS[ESSENTIAL], "name": "Plan Pro", "allow_orders": True}
 
 PAID_PLAN_KEYS = (ESSENTIAL, PRO)
 

@@ -20,8 +20,11 @@ export function Button({ children, onPress, loading, disabled, variant = 'primar
   const theme = useEniuTheme();
   const isDark = useColorScheme() === 'dark';
   const large = size === 'lg';
-  const backgroundColor = variant === 'primary' ? theme.yellow : variant === 'danger' ? theme.danger : theme.surface;
-  const color = variant === 'primary' ? theme.onYellow : variant === 'danger' ? '#FFFFFF' : theme.text;
+  // En oscuro, el amarillo a media opacidad sobre el fondo casi negro se ve
+  // verde olivo: el principal apagado pasa a una superficie gris.
+  const dimmed = isDark && variant === 'primary' && disabled && !loading;
+  const backgroundColor = dimmed ? theme.surfaceAlt : variant === 'primary' ? theme.yellow : variant === 'danger' ? theme.danger : theme.surface;
+  const color = dimmed ? theme.muted : variant === 'primary' ? theme.onYellow : variant === 'danger' ? '#FFFFFF' : theme.text;
   // El resplandor amarillo sólo se nota sobre la crema; en oscuro no aporta.
   const glow = large && variant === 'primary' && !isDark
     ? { shadowColor: theme.yellowPressed, shadowOpacity: 0.35, shadowRadius: 22, shadowOffset: { width: 0, height: 10 } }
@@ -35,7 +38,7 @@ export function Button({ children, onPress, loading, disabled, variant = 'primar
       style={({ pressed }) => ({
         minHeight: large ? 54 : 48, borderRadius: large ? 16 : 14, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center',
         paddingHorizontal: 14, backgroundColor, borderWidth: variant === 'secondary' ? 1 : 0, borderColor: theme.border,
-        opacity: disabled || loading ? 0.55 : pressed ? 0.78 : 1, ...glow, ...style,
+        opacity: dimmed ? 1 : disabled || loading ? 0.55 : pressed ? 0.78 : 1, ...glow, ...style,
       })}
     >
       {loading ? <ActivityIndicator color={color} /> : (

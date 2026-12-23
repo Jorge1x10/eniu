@@ -94,7 +94,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     // Antes de irse: si no, la compra quedaría atada a quien use el teléfono
     // después.
     await forgetPurchases();
-    router.replace('/(auth)/login');
+    router.replace('/(auth)/welcome');
   }, []);
 
   const value = useMemo(() => ({ user, isLoading, login, register, loginWithGoogle, loginWithApple, logout, setUser }), [isLoading, login, loginWithApple, loginWithGoogle, logout, register, user]);

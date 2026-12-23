@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, useColorScheme, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
@@ -23,6 +23,7 @@ import type { Catalogue } from '@/types/models';
 export default function MenusScreen() {
   const { t } = useTranslation();
   const theme = useEniuTheme();
+  const isDark = useColorScheme() === 'dark';
   const topPadding = useScreenTopPadding();
   const queryClient = useQueryClient();
   const { selectedBusiness } = useBusiness();
@@ -53,9 +54,21 @@ export default function MenusScreen() {
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: topPadding, paddingBottom: 24, gap: 16 }}>
-      <View style={{ gap: 2 }}>
-        <BusinessSwitcher variant="inline" />
-        <Text accessibilityRole="header" style={{ color: theme.text, fontSize: 34, fontWeight: '900', letterSpacing: -1.2 }}>{t("Menús")}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <BusinessSwitcher variant="inline" />
+          <Text accessibilityRole="header" style={{ color: theme.text, fontSize: 32, fontWeight: '800', letterSpacing: -0.8 }}>{t("Menús")}</Text>
+        </View>
+        {selectedBusiness && !atMenuLimit && !creating && menus.length ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("Nuevo menú")}
+            onPress={() => setCreating(true)}
+            style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: isDark ? theme.text : '#111111', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}
+          >
+            <PlusIcon color={isDark ? theme.background : '#FFFFFF'} size={18} />
+          </Pressable>
+        ) : null}
       </View>
       {!selectedBusiness ? <EmptyState title={t("Primero crea un negocio")} description={t("Ve a Inicio para crear el negocio que contendrá tus menús.")} /> : <>
         {creating ? (
@@ -90,14 +103,6 @@ export default function MenusScreen() {
                     <Text style={{ color: theme.text, fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text>
                   </Pressable>
                 </View>
-              ) : !creating ? (
-                <Pressable accessibilityRole="button" onPress={() => setCreating(true)} style={({ pressed }) => ({ borderRadius: 20, borderCurve: 'continuous', borderWidth: 1.5, borderStyle: 'dashed', borderColor: theme.yellowPressed, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
-                  <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: theme.yellow, alignItems: 'center', justifyContent: 'center' }}><PlusIcon color={theme.onYellow} size={16} /></View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={{ color: theme.text, fontSize: 15, fontWeight: '800' }}>{t("Crear otro menú")}</Text>
-                    <Text style={{ color: theme.muted, fontSize: 13 }}>{t("Uno para comidas, otro para bebidas o para temporada.")}</Text>
-                  </View>
-                </Pressable>
               ) : null}
             </View>
           ) : <EmptyState title={t("Todavía no tienes menús")} description={t("Crea tu primer menú para comenzar a agregar categorías y productos.")} action={t("Crear el primero")} onAction={() => setCreating(true)} />}

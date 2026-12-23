@@ -126,7 +126,7 @@ function TablesManager({ business }) {
           <button type="button" onClick={printAll} disabled={!printable.length || isPrinting} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-[#E9DDB7] bg-white px-4 font-semibold hover:bg-[#FFF8DE] disabled:cursor-not-allowed disabled:opacity-50">
             <Printer size={17} aria-hidden="true" /> {t("Imprimir QR")}
           </button>
-          {locked && tables.length > 0 && <PlanBadge />}
+          {locked && tables.length > 0 && <PlanBadge plan="pro" />}
           {!locked && <button type="button" onClick={() => setIsCreating(true)} disabled={isLoading || !catalogues.length} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[#FFE05A] px-5 font-semibold hover:bg-[#E8C93D] disabled:cursor-not-allowed disabled:opacity-50">
             <Plus size={18} aria-hidden="true" /> {t("Agregar mesas")}
           </button>}
@@ -147,7 +147,7 @@ function TablesManager({ business }) {
         </div>
       ) : locked && !tables.length ? (
         <PaidFeatureCard
-          title={t("Las mesas vienen con Esencial")}
+          title={t("Las mesas vienen con Pro")}
           description={t("Cada mesa tiene su QR para que tus clientes pidan desde su celular; los pedidos llegan a Pedidos y se cobran en la Caja.")}
         />
       ) : !catalogues.length ? (

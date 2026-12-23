@@ -6,6 +6,7 @@ import { getPublicMenu } from "../services/publicMenuService";
 import { adaptPublicMenu } from "../utils/publicMenuAdapter";
 import { resolveTemplate } from "../../Templates/templates/templateRegistry";
 import MenuSplash from "../components/MenuSplash";
+import OpenStatus from "../components/OpenStatus";
 import { usePublicAnalytics } from "../analytics/publicAnalytics";
 import { useTranslation } from "react-i18next";
 import { MenuCurrencyContext, MenuOrderingContext, resolveTokens } from "../../Templates/templates/menuData";
@@ -89,6 +90,7 @@ export default function PublicMenuPage({ takeaway = false, delivery = false }) {
 
   const template = createElement(resolveTemplate(menu.templateKey), { business: menu.business, catalogue: menu.catalogue, categories: menu.categories, products: menu.products, theme: menu.theme, coverUrl: menu.coverUrl, onCategorySelect, showEniuBadge: menu.showEniuBadge });
   return <main ref={menuRootRef} className="min-h-dvh w-full overflow-x-hidden bg-white">
+    <OpenStatus status={menu.business?.open_status} palette={palette} />
     {ordering.active ? <MenuOrderingContext.Provider value={orderingContext}>{template}</MenuOrderingContext.Provider> : template}
     {ordering.active && <>
       {/* Hueco para que la barra de la mesa no tape el pie del menú. */}

@@ -6,6 +6,7 @@ import DashboardNav from '../components/DashboardLayout'
 import MotionDiv from '../hooks/MotionDiv';
 import { BusinessProvider } from '../../Business/services/BusinessProvider';
 import { useBusiness } from '../../Business/services/useBusiness';
+import { usePlan } from '../../auth/hooks/usePlan';
 import OrderNotifications from '../../Ordering/components/OrderNotifications';
 import DesktopUpdate from '../../../desktop/DesktopUpdate';
 import { LiveOrdersProvider, useLiveOrdersContext } from '../../Ordering/context/LiveOrdersContext';
@@ -27,7 +28,11 @@ export default function DashboardPage() {
 // clave la reinicia al cambiar de negocio.
 function BusinessLiveOrders({ children }) {
   const { selectedBusiness } = useBusiness();
-  const businessId = selectedBusiness?.id || null;
+  const { limits } = usePlan();
+  // Sin Pro, o con un negocio que eligió "solo menú", no hay pedidos que
+  // consultar: tampoco avisos de pedidos que no se podrían atender.
+  const ordersOn = Boolean(limits.allow_orders) && selectedBusiness && !selectedBusiness.menu_only;
+  const businessId = ordersOn ? selectedBusiness.id : null;
   return <LiveOrdersProvider key={businessId || "none"} businessId={businessId} businessName={selectedBusiness?.name || ""}>{children}</LiveOrdersProvider>;
 }
 

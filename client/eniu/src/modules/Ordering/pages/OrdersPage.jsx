@@ -385,8 +385,8 @@ function OrderingNotice({ ordering }) {
   if (ordering.reason === "plan") {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-eniu-sand px-4 py-3 text-sm font-semibold">
-        <p>{t("Pedidos, mesas y caja vienen con Esencial. Tu menú se sigue viendo, pero nadie puede pedir.")}</p>
-        <PlanBadge />
+        <p>{t("Pedidos, mesas y caja vienen con Pro. Tu menú se sigue viendo, pero nadie puede pedir.")}</p>
+        <PlanBadge plan="pro" />
       </div>
     );
   }

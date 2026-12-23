@@ -9,5 +9,5 @@ export default function IndexScreen() {
 
   const { user, isLoading } = useAuth();
   if (isLoading) return <FullScreenLoader label={t("Preparando Eniu…")} />;
-  return <Redirect href={user ? '/(tabs)/(home)' : '/(auth)/login'} />;
+  return <Redirect href={user ? '/(tabs)/(home)' : '/(auth)/welcome'} />;
 }

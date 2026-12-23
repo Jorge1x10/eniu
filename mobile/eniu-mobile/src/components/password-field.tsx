@@ -3,76 +3,55 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { FormField } from '@/components/ui/form-field';
-import { EyeIcon, LockIcon } from '@/components/ui/icons';
-import { EniuTheme, useEniuTheme } from '@/constants/eniu-theme';
+import { CheckIcon, EyeIcon } from '@/components/ui/icons';
+import { useEniuTheme } from '@/constants/eniu-theme';
 
-type Props = Omit<ComponentProps<typeof FormField>, 'icon' | 'trailing' | 'secureTextEntry'> & {
-  /** Muestra el medidor de seguridad debajo del campo. */
-  showStrength?: boolean;
+/** La regla del backend: de 8 a 128 caracteres. */
+export const MIN_PASSWORD_LENGTH = 8;
+
+type Props = Omit<ComponentProps<typeof FormField>, 'icon' | 'trailing' | 'secureTextEntry' | 'hint'> & {
+  /** Muestra debajo "Mínimo 8 caracteres", con palomita verde cuando ya se cumple. */
+  showRequirement?: boolean;
 };
 
-/**
- * Heurística de seguridad sólo del cliente. Es una guía visual: la regla real
- * (de 8 a 128 caracteres) la valida el backend al registrar.
- */
-function passwordStrength(password: string, theme: EniuTheme) {
-  const hasLetters = /[A-Za-zÀ-ÿ]/.test(password);
-  const hasNumbers = /\d/.test(password);
-  const hasSymbols = /[^A-Za-zÀ-ÿ0-9\s]/.test(password);
-  if (password.length >= 12 && hasLetters && hasNumbers && hasSymbols) return { level: 3, label: 'Muy segura', color: theme.success };
-  if (password.length >= 8 && hasLetters && hasNumbers) return { level: 2, label: 'Buena', color: theme.success };
-  if (password.length >= 8) return { level: 1, label: 'Aceptable', color: theme.yellowPressed };
-  return { level: 0, label: 'Muy corta', color: theme.danger };
-}
-
-export function PasswordField({ showStrength, ...props }: Props) {
+export function PasswordField({ showRequirement, ...props }: Props) {
   const { t } = useTranslation();
   const theme = useEniuTheme();
   const [visible, setVisible] = useState(false);
-  const value = props.value ?? '';
-  const strength = passwordStrength(value, theme);
-  // "Muy corta" ya pinta la primera barra en rojo para que se lea como aviso.
-  const filled = value ? Math.max(1, strength.level) : 0;
+  const met = (props.value ?? '').length >= MIN_PASSWORD_LENGTH;
+  const tone = met ? theme.success : theme.muted;
 
   return (
-    <View style={{ gap: 8 }}>
-      <FormField
-        {...props}
-        secureTextEntry={!visible}
-        autoCapitalize="none"
-        autoCorrect={false}
-        icon={<LockIcon color={theme.muted} size={17} />}
-        trailing={(
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={visible ? t("Ocultar contraseña") : t("Mostrar contraseña")}
-            accessibilityState={{ checked: visible }}
-            onPress={() => setVisible((current) => !current)}
-            style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
-          >
-            <EyeIcon color={visible ? theme.text : theme.muted} size={18} />
-          </Pressable>
-        )}
-      />
-      {showStrength ? (
-        // Altura fija aunque el campo esté vacío: el medidor no empuja el
-        // formulario al escribir el primer carácter.
+    <FormField
+      {...props}
+      secureTextEntry={!visible}
+      autoCapitalize="none"
+      autoCorrect={false}
+      trailing={(
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={visible ? t("Ocultar contraseña") : t("Mostrar contraseña")}
+          accessibilityState={{ checked: visible }}
+          onPress={() => setVisible((current) => !current)}
+          style={({ pressed }) => ({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+        >
+          <EyeIcon color={visible ? theme.text : theme.muted} size={20} />
+        </Pressable>
+      )}
+      hint={showRequirement ? (
         <View
           accessible
           accessibilityLiveRegion="polite"
-          accessibilityLabel={value ? `${t("Seguridad de la contraseña")}: ${t(strength.label)}` : undefined}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 16 }}
+          accessibilityLabel={`${t("Mínimo 8 caracteres")}${met ? `: ${t("cumplido")}` : ''}`}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
         >
-          <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
-            {[1, 2, 3].map((bar) => (
-              <View key={bar} style={{ flex: 1, height: 4, borderRadius: 99, backgroundColor: bar <= filled ? strength.color : theme.border }} />
-            ))}
+          {/* Sin palomita el renglón conserva el alto: el formulario no salta. */}
+          <View style={{ width: 16, height: 16, alignItems: 'center', justifyContent: 'center' }}>
+            {met ? <CheckIcon color={tone} size={12} /> : <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: tone }} />}
           </View>
-          <Text style={{ minWidth: 72, textAlign: 'right', color: value ? strength.color : theme.muted, fontSize: 12, fontWeight: '700' }}>
-            {value ? t(strength.label) : ''}
-          </Text>
+          <Text style={{ color: tone, fontSize: 13, fontWeight: '600' }}>{t("Mínimo 8 caracteres")}</Text>
         </View>
-      ) : null}
-    </View>
+      ) : undefined}
+    />
   );
 }

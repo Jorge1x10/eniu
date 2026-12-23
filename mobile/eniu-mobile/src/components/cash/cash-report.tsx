@@ -48,12 +48,31 @@ export function SectionTitle({ children }: { children: string }) {
 }
 
 /** Ventas y propinas por método de pago, sólo los que se usaron. */
-export function MethodsList({ report, currency }: { report: CashReport; currency: string }) {
+export function MethodsList({ report, currency, bars = false }: { report: CashReport; currency: string; bars?: boolean }) {
   const { t } = useTranslation();
   const theme = useEniuTheme();
   const money = useMoney(currency);
   const used = report.by_method.filter((entry) => entry.payments > 0);
   if (!used.length) return <Text style={{ color: theme.muted, fontSize: 14 }}>{t("Todavía no hay cobros en este turno.")}</Text>;
+  if (bars) {
+    // Barras: qué parte de lo vendido entró por cada método.
+    const total = used.reduce((sum, entry) => sum + Number(entry.amount), 0) || 1;
+    return (
+      <View style={{ gap: 14, paddingVertical: 6 }}>
+        {used.map((entry) => (
+          <View key={entry.method} style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+              <Text style={{ color: theme.text, fontSize: 15 }}>{t(methodLabel(entry.method))}</Text>
+              <Text style={{ color: theme.text, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{money(entry.amount)}</Text>
+            </View>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.surfaceAlt, overflow: 'hidden' }}>
+              <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.text, width: `${Math.round((Number(entry.amount) / total) * 100)}%` }} />
+            </View>
+          </View>
+        ))}
+      </View>
+    );
+  }
   return (
     <View>
       {used.map((entry, index) => (

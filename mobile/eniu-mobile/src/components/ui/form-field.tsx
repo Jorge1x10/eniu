@@ -15,57 +15,38 @@ type Props = TextInputProps & {
   prefix?: ReactNode;
   /** Va en la fila del label, alineado a la derecha. */
   labelAccessory?: ReactNode;
-  /** Ayuda breve debajo del campo. */
-  hint?: string;
-  /** Alto del campo en la variante con adornos (por defecto 52). */
+  /** Ayuda breve debajo del campo, o un nodo propio (p. ej. un requisito con palomita). */
+  hint?: ReactNode;
+  /** Alto del campo de una línea (por defecto 52). */
   fieldHeight?: number;
+  /** El dato principal de la pantalla (el nombre del negocio): 56 de alto y texto de 18. */
+  large?: boolean;
+  /** Borde de error sin mensaje: el mensaje lo pinta la pantalla en otro lugar. */
+  invalid?: boolean;
 };
 
-export function FormField({ label, error, multiline, ref, icon, trailing, prefix, labelAccessory, hint, fieldHeight = 52, onFocus, onBlur, ...props }: Props) {
+/**
+ * Campo de texto con su etiqueta siempre visible. Mismo aspecto en toda la
+ * app: 52 de alto, radio 14 y un borde de 1.5 que se oscurece al enfocar. El
+ * grosor del borde no cambia al enfocar, así el formulario no se mueve.
+ */
+export function FormField({ label, error, multiline, ref, icon, trailing, prefix, labelAccessory, hint, fieldHeight = 52, large, invalid, onFocus, onBlur, ...props }: Props) {
   const theme = useEniuTheme();
   const isDark = useColorScheme() === 'dark';
   const [focused, setFocused] = useState(false);
+  const height = large ? 56 : fieldHeight;
 
-  const hintText = hint ? <Text style={{ color: theme.muted, fontSize: 12, lineHeight: 16 }}>{hint}</Text> : null;
-  const errorText = error ? <Text selectable style={{ color: theme.danger, fontSize: 12 }}>{error}</Text> : null;
-
-  // Sin adornos el campo se ve exactamente como antes: se usa en muchas
-  // pantallas fuera del acceso y no debe cambiar.
-  const decorated = !!(icon || trailing || prefix || labelAccessory);
-  if (!decorated) {
-    return (
-      <View style={{ gap: 7 }}>
-        <Text style={{ color: theme.text, fontSize: 13, fontWeight: '700' }}>{label}</Text>
-        <TextInput
-          {...props}
-          ref={ref}
-          onFocus={onFocus}
-          onBlur={onBlur}
-          multiline={multiline}
-          placeholderTextColor={theme.muted}
-          style={{
-            minHeight: multiline ? 100 : 48, borderRadius: 13, borderCurve: 'continuous', borderWidth: 1,
-            borderColor: error ? theme.danger : theme.border, backgroundColor: theme.field, color: theme.text,
-            paddingHorizontal: 15, paddingVertical: multiline ? 12 : 0, textAlignVertical: multiline ? 'top' : 'center', fontSize: 15,
-          }}
-        />
-        {errorText}
-        {hintText}
-      </View>
-    );
-  }
-
-  const borderColor = error ? theme.danger : focused ? (isDark ? theme.yellow : theme.text) : theme.border;
+  const borderColor = error || invalid ? theme.danger : focused ? (isDark ? theme.yellow : theme.text) : theme.fieldBorder;
   return (
-    <View style={{ gap: 7 }}>
+    <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <Text style={{ flexShrink: 1, color: theme.text, fontSize: 13, fontWeight: '600' }}>{label}</Text>
+        <Text style={{ flexShrink: 1, color: theme.text, fontSize: 14, fontWeight: '700' }}>{label}</Text>
         {labelAccessory}
       </View>
       <View
         style={{
-          flexDirection: 'row', alignItems: 'center', height: fieldHeight, borderRadius: 14, borderCurve: 'continuous',
-          borderWidth: 1, borderColor, backgroundColor: theme.field, overflow: 'hidden',
+          flexDirection: 'row', alignItems: multiline ? 'stretch' : 'center', height: multiline ? undefined : height, minHeight: multiline ? 100 : undefined,
+          borderRadius: 14, borderCurve: 'continuous', borderWidth: 1.5, borderColor, backgroundColor: theme.field, overflow: 'hidden',
         }}
       >
         {prefix ? (
@@ -77,19 +58,21 @@ export function FormField({ label, error, multiline, ref, icon, trailing, prefix
         <TextInput
           {...props}
           ref={ref}
+          multiline={multiline}
           accessibilityLabel={props.accessibilityLabel ?? label}
           onFocus={(event) => { setFocused(true); onFocus?.(event); }}
           onBlur={(event) => { setFocused(false); onBlur?.(event); }}
           placeholderTextColor={theme.muted}
           style={{
-            flex: 1, alignSelf: 'stretch', color: theme.text, fontSize: 16, paddingVertical: 0,
-            paddingLeft: icon ? 10 : 14, paddingRight: trailing ? 4 : 14,
+            flex: 1, alignSelf: 'stretch', color: theme.text, fontSize: large ? 18 : 16, fontWeight: large ? '600' : '400',
+            paddingVertical: multiline ? 12 : 0, textAlignVertical: multiline ? 'top' : 'center',
+            paddingLeft: icon ? 10 : 16, paddingRight: trailing ? 4 : 16,
           }}
         />
         {trailing}
       </View>
-      {errorText}
-      {hintText}
+      {error ? <Text selectable style={{ color: theme.danger, fontSize: 13 }}>{error}</Text> : null}
+      {typeof hint === 'string' ? <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 18 }}>{hint}</Text> : hint ?? null}
     </View>
   );
 }

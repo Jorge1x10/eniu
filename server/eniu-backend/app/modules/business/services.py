@@ -1,6 +1,8 @@
+import json
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.modules.billing.guards import ensure_can_create_business
+from app.modules.business.hours import HoursError, clean_hours
 from app.modules.business.model import Business
 from flask import current_app
 from uuid import UUID, uuid4
@@ -233,6 +235,41 @@ def update_business(owner_id, business_id, data, photo=None):
                     if not value:
                         return {"message": _("La zona horaria no es válida")}, 400
                 setattr(business, field, value)
+
+        if "menu_only" in data:
+            raw_menu_only = data["menu_only"]
+            # Desde el formulario con foto llega como texto.
+            if isinstance(raw_menu_only, str):
+                raw_menu_only = {"true": True, "1": True, "false": False, "0": False}.get(raw_menu_only.strip().lower(), raw_menu_only)
+            if not isinstance(raw_menu_only, bool):
+                return {"message": _("El modo del negocio no es válido")}, 400
+            if raw_menu_only and not business.menu_only:
+                # Con "solo menú" Pedidos y Caja dejan de verse: una cuenta
+                # abierta quedaría sin forma de cobrarse ni cerrarse.
+                from app.modules.ordering.model import ACCOUNT_OPEN, TableAccount
+
+                has_open = db.session.query(TableAccount.id).filter_by(
+                    business_id=business.id, status=ACCOUNT_OPEN
+                ).first()
+                if has_open:
+                    return {
+                        "message": _("Primero cobra o cierra las cuentas abiertas"),
+                        "code": "open_accounts",
+                    }, 409
+            business.menu_only = raw_menu_only
+
+        if "opening_hours" in data:
+            raw_hours = data["opening_hours"]
+            # Desde el formulario con foto llega como texto JSON.
+            if isinstance(raw_hours, str):
+                try:
+                    raw_hours = json.loads(raw_hours) if raw_hours.strip() else None
+                except ValueError:
+                    return {"message": _("El horario no es válido"), "code": "invalid_hours"}, 400
+            try:
+                business.opening_hours = clean_hours(raw_hours)
+            except HoursError:
+                return {"message": _("El horario no es válido: revisa que cada turno tenga hora de abrir y de cerrar en formato HH:MM"), "code": "invalid_hours"}, 400
 
         raw_currency, has_currency = _optional_text(data, "currency", 3)
         if has_currency:
