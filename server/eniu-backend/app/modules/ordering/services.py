@@ -34,7 +34,7 @@ from app.modules.catalogue.model import Catalogue
 from app.modules.category.model import Category
 from app.modules.catalogue.services import _business_access
 from app.modules.products.model import Product
-from app.modules.push.services import notify_new_order
+from app.modules.push.services import notify_new_order, notify_order_ready
 from app.shared.i18n import _
 
 from .model import (
@@ -288,11 +288,14 @@ def _ordering_state(business):
     """Si el negocio acepta pedidos ahora y, si no, por qué.
 
     `paused`: el negocio los apagó. `plan`: su plan no los incluye (por
-    ejemplo, terminó la prueba gratuita). El panel muestra uno u otro aviso.
+    ejemplo, venció la suscripción). `menu_only`: el negocio eligió usar Eniu
+    sólo como menú. El panel muestra el aviso que toca.
     """
     extra = {"takeaway": bool(business.takeaway_enabled), "delivery": bool(business.delivery_enabled)}
     if not _plan_allows_orders(business):
         return {"enabled": False, "reason": "plan", **extra}
+    if business.menu_only:
+        return {"enabled": False, "reason": "menu_only", **extra}
     if not business.ordering_enabled:
         return {"enabled": False, "reason": "paused", **extra}
     return {"enabled": True, "reason": None, **extra}
@@ -856,6 +859,8 @@ def update_order_status(owner_id, business_id, order_id, status):
         db.session.flush()
         _touch(business.id, order.account)
         db.session.commit()
+        if status == "ready":
+            notify_order_ready(order)
         return {"order": order_payload(order, for_business=True)}, 200
     except SQLAlchemyError as error:
         db.session.rollback()

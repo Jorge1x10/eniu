@@ -64,7 +64,22 @@ export type Business = {
   currency?: string;
   timezone?: string;
   photo_url?: string | null;
+  /** Horario semanal (hasta dos turnos por día) o `null` si el negocio no lo muestra. */
+  opening_hours?: OpeningHours | null;
+  /** El negocio eligió usar Eniu sólo como menú aunque su plan incluya pedidos. */
+  menu_only?: boolean;
+  /** Que el plan incluya pedidos y el negocio no haya elegido sólo menú. */
+  orders_available?: boolean;
+  /** Calculado por el backend con la zona horaria del negocio. */
+  open_status?: OpenStatus | null;
 };
+
+export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+export type Shift = { open: string; close: string };
+export type OpeningHours = Record<Weekday, Shift[]>;
+export type OpenStatus =
+  | { is_open: true; closes_at: string }
+  | { is_open: false; opens_at?: string; opens_in_days?: number; opens_day?: Weekday };
 
 export type Catalogue = {
   id: string;
@@ -275,7 +290,7 @@ export type TableAccount = {
   orders: Order[];
 };
 
-export type OrderingState = { enabled: boolean; reason: 'paused' | 'plan' | null; takeaway?: boolean; delivery?: boolean };
+export type OrderingState = { enabled: boolean; reason: 'paused' | 'plan' | 'menu_only' | null; takeaway?: boolean; delivery?: boolean };
 
 export type LiveOrders =
   | { changed: false; version: number }

@@ -133,6 +133,18 @@ _EN = {
     "Nuevo pedido para llevar": "New pickup order",
     "Nuevo pedido · Mesa {number}": "New order · Table {number}",
     "Nuevo pedido · Mesa {number} · {name}": "New order · Table {number} · {name}",
+    "Pedido listo · Mesa {number}": "Order ready · Table {number}",
+    "Listo para enviar · {name}": "Ready to send out · {name}",
+    "Listo para entregar · {name}": "Ready for pickup · {name}",
+    "¡Primera visita a tu menú!": "Your menu's first visit!",
+    "Alguien acaba de abrir {menu}.": "Someone just opened {menu}.",
+    "Tu menú llegó a {count} vistas": "Your menu reached {count} views",
+    "{menu} ya suma {count} vistas. Siguen llegando clientes.": "{menu} now has {count} views. Customers keep coming.",
+    "Las preferencias de avisos no son válidas": "The notification preferences aren't valid",
+    "Este teléfono no tiene los avisos activados": "This phone doesn't have notifications turned on",
+    "No fue posible guardar tus avisos": "We couldn't save your notification settings",
+    "El horario no es válido": "The opening hours aren't valid",
+    "El horario no es válido: revisa que cada turno tenga hora de abrir y de cerrar en formato HH:MM": "The opening hours aren't valid: check that each shift has an opening and closing time in HH:MM format",
 
     # --- Versión de la app ---------------------------------------------------
     "Hay una versión nueva de Eniu. Actualiza la app para seguir usándola.": (
@@ -595,12 +607,15 @@ _EN = {
         "Cancel it from your device's subscription settings so you stop being charged."
     ),
     "Aún no existe una cuenta de facturación": "There's no billing account yet",
-    "No se encontró el precio activo del Plan Esencial": (
-        "We couldn't find an active price for the Essential plan"
+    "No se encontró el precio activo del {plan}": (
+        "We couldn't find an active price for the {plan}"
     ),
-    "El precio del Plan Esencial no es mensual": (
-        "The Essential plan price isn't monthly"
+    "El precio del {plan} no es mensual": (
+        "The {plan} price isn't monthly"
     ),
+    "Ese plan no existe": "That plan doesn't exist",
+    "El modo del negocio no es válido": "That business mode isn't valid",
+    "Primero cobra o cierra las cuentas abiertas": "First charge or close the open tabs",
     "Ya existe una suscripción. Adminístrala desde el portal.": (
         "You already have a subscription. Manage it from the billing portal."
     ),

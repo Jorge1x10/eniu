@@ -3,7 +3,8 @@ import { router } from 'expo-router';
 import { Pressable, Text, useColorScheme, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { ChevronRightIcon } from '@/components/ui/icons';
+import { BrandLine } from '@/components/brand-line';
+import { BookIcon } from '@/components/ui/icons';
 import { cardStyle, useEniuTheme } from '@/constants/eniu-theme';
 import { api } from '@/lib/api';
 import type { Catalogue, Category, Product } from '@/types/models';
@@ -39,28 +40,57 @@ export function countsLabel(t: (key: string, options?: Record<string, unknown>) 
   return `${productText} · ${categoryText}`;
 }
 
+/**
+ * Un menú en la lista. Publicado: bloque oscuro con la línea de la marca (es el
+ * que ven los clientes). Oculto: fila compacta con su etiqueta gris.
+ */
 export function CatalogueCard({ catalogue, businessId }: { catalogue: Catalogue; businessId?: string }) {
   const { t } = useTranslation();
   const theme = useEniuTheme();
+  const isDark = useColorScheme() === 'dark';
   const counts = useCatalogueCounts(businessId, catalogue.id);
-  const status = catalogue.is_published ? t("Publicado") : t("Borrador");
-  return (
+  const status = catalogue.is_published ? t("Publicado") : t("Oculto");
+  const countsText = countsLabel(t, counts.products, counts.categories);
+  const open = () => router.push({ pathname: '/(tabs)/(menus)/[catalogueId]', params: { catalogueId: catalogue.id } });
+
+  if (catalogue.is_published) {
+    return (
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.push({ pathname: '/(tabs)/(menus)/[catalogueId]', params: { catalogueId: catalogue.id } })}
-        accessibilityLabel={`${catalogue.name}, ${status}. ${countsLabel(t, counts.products, counts.categories)}`}
-        style={({ pressed }) => ({ ...cardStyle(theme, 22), flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, opacity: pressed ? 0.75 : 1 })}
+        onPress={open}
+        accessibilityLabel={`${catalogue.name}, ${status}. ${countsText}`}
+        style={({ pressed }) => ({ ...cardStyle(theme, 24), backgroundColor: isDark ? theme.heroCard : theme.hero, height: 132, overflow: 'hidden', paddingVertical: 14, paddingHorizontal: 16, justifyContent: 'space-between', opacity: pressed ? 0.85 : 1 })}
       >
-        <MenuThumbnail />
-        <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-          <Text numberOfLines={1} style={{ color: theme.text, fontSize: 19, fontWeight: '900' }}>{catalogue.name}</Text>
-          <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: catalogue.is_published ? 'rgba(22,128,58,0.12)' : theme.surfaceAlt }}>
-            <View style={{ width: 6, height: 6, borderRadius: 99, backgroundColor: catalogue.is_published ? theme.success : theme.muted }} />
-            <Text style={{ color: catalogue.is_published ? theme.success : theme.muted, fontSize: 12, fontWeight: '800' }}>{status}</Text>
-          </View>
-          <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13 }}>{countsLabel(t, counts.products, counts.categories) || ' '}</Text>
+        <BrandLine color={theme.yellow} width={190} height={180} strokeWidth={2.2} withTail={false} style={{ position: 'absolute', right: -30, top: -20 }} />
+        <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: theme.success }}>
+          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF' }} />
+          <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>{status}</Text>
         </View>
-        <ChevronRightIcon color={theme.muted} size={12} />
+        <View style={{ gap: 2, paddingRight: 110 }}>
+          <Text numberOfLines={1} style={{ color: theme.heroText, fontSize: 22, fontWeight: '800' }}>{catalogue.name}</Text>
+          {countsText ? <Text numberOfLines={1} style={{ color: theme.heroMuted, fontSize: 13 }}>{countsText}</Text> : null}
+        </View>
       </Pressable>
+    );
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={open}
+      accessibilityLabel={`${catalogue.name}, ${status}. ${countsText}`}
+      style={({ pressed }) => ({ ...cardStyle(theme, 24), flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16, opacity: pressed ? 0.75 : 1 })}
+    >
+      <View style={{ width: 56, height: 56, borderRadius: 16, borderCurve: 'continuous', backgroundColor: theme.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+        <BookIcon color={theme.text} size={24} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <Text numberOfLines={1} style={{ color: theme.text, fontSize: 17, fontWeight: '800' }}>{catalogue.name}</Text>
+        <Text numberOfLines={1} style={{ color: theme.muted, fontSize: 13 }}>{countsText || ' '}</Text>
+      </View>
+      <View style={{ borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: theme.surfaceAlt }}>
+        <Text style={{ color: theme.muted, fontSize: 12, fontWeight: '800' }}>{status}</Text>
+      </View>
+    </Pressable>
   );
 }

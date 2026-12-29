@@ -23,7 +23,8 @@ def subscription():
 @billing_bp.post("/checkout")
 @jwt_required()
 def checkout():
-    result, status = create_checkout(get_jwt_identity())
+    body = request.get_json(silent=True) or {}
+    result, status = create_checkout(get_jwt_identity(), body.get("plan") or "essential")
     return jsonify(result), status
 
 

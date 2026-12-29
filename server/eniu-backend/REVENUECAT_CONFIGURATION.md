@@ -30,9 +30,14 @@ Esto es lo que más tarda y no depende del repositorio.
 
 1. Firma el **Contrato de Apps de Pago** y completa datos bancarios y fiscales.
    Sin esto no se puede crear ningún producto de suscripción.
-2. Crea un grupo de suscripción y dentro un producto auto-renovable
-   (ej. `eniu_essential_monthly`), con precio, localizaciones y la captura de
-   pantalla de revisión.
+2. Crea un grupo de suscripción y dentro dos productos auto-renovables, uno
+   por plan: `eniu_essential_monthly` y `eniu_pro_monthly`, con precio,
+   localizaciones y la captura de pantalla de revisión. Que estén en el mismo
+   grupo hace que pasar de Esencial a Pro sea un cambio de nivel y no una
+   segunda suscripción. **El identificador del producto Pro debe contener
+   `pro` como palabra** (`eniu_pro_monthly`, `eniu.pro.annual`): el paywall de
+   la app separa los paquetes de la oferta por plan con esa regla
+   (`planOf` en `src/app/paywall.tsx`); todo lo demás se muestra como Esencial.
 3. Genera una **In-App Purchase Key** para dársela a RevenueCat.
 4. Crea cuentas de prueba (Sandbox Testers) en Users and Access.
 
@@ -45,12 +50,13 @@ cuenta de servicio con acceso a la API de Play.
    (`com.eniu.app`).
 2. Conecta App Store Connect con la In-App Purchase Key y Google Play con la
    cuenta de servicio.
-3. Crea el **entitlement** con el identificador `essential` (o `pro`) y
-   engánchale los productos de cada tienda. El identificador importa: el
+3. Crea dos **entitlements**, `essential` y `pro`, y engancha a cada uno el
+   producto de su plan en cada tienda (Pro incluye todo lo de Esencial, así
+   que basta con el entitlement `pro` para el producto Pro). El identificador importa: el
    backend traduce entitlement → plan en `REVENUECAT_ENTITLEMENTS`
    (`app/modules/billing/plans.py`). Un entitlement que no esté ahí no concede
    nada y queda registrado como error.
-4. Crea una oferta (offering) con esos productos, que es lo que la app pedirá
+4. Crea una oferta (offering) con los productos de los dos planes, que es lo que la app pedirá
    para pintar el paywall con el precio real de la tienda.
 
 ## Webhook

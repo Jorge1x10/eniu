@@ -73,7 +73,7 @@ export default function TakeawayDialog({ businessId, ordering, onChange, onClose
             <p id={`${id}-description`} className="mt-1 text-sm text-eniu-muted">
               {t("Tus clientes piden desde el enlace del menú, sin QR de mesa, y pagan al recoger o al recibir, en efectivo o con terminal.")}
             </p>
-            {locked && <div className="mt-3"><PlanBadge /></div>}
+            {locked && <div className="mt-3"><PlanBadge plan="pro" /></div>}
           </div>
           <button type="button" onClick={onClose} disabled={busy} aria-label={t("Cerrar")} className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl hover:bg-eniu-surface-alt">
             <X size={18} aria-hidden="true" />

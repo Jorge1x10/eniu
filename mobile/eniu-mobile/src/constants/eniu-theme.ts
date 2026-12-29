@@ -36,6 +36,10 @@ export const eniuLight = {
   /** #7A736A no llegaba a 4.5:1 sobre la crema; éste sí. */
   muted: '#6E675E',
   border: 'rgba(17,17,17,0.08)',
+  /** Borde de los campos de texto: más marcado que `border` para que el campo se vea como control. */
+  fieldBorder: 'rgba(17,17,17,0.14)',
+  /** Parte que falta de una barra de progreso (pasos de la configuración inicial). */
+  track: '#E5DCC4',
   field: '#FFFFFF',
   success: '#16803A',
   danger: '#C62828',
@@ -89,6 +93,8 @@ export const eniuDark = {
   muted: '#A8A093',
   /** Filo apenas visible en vez del gris duro de antes (#555555). */
   border: 'rgba(251,247,236,0.08)',
+  fieldBorder: 'rgba(251,247,236,0.16)',
+  track: '#3A342A',
   field: '#141210',
   success: '#3DBF6B',
   danger: '#F0736B',

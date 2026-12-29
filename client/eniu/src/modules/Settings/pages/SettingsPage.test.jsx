@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +15,7 @@ vi.mock("../../Business/services/useBusiness", () => ({ useBusiness: () => mocks
 vi.mock("../../auth/services/useApi", () => ({
   useApi: (route) => ({
     loading: false,
+    get: () => mocks.handlers[`${route}:get`]?.() ?? Promise.resolve({ ok: false, data: {} }),
     patch: (data) => mocks.handlers[route]?.(data),
     post: (data) => mocks.handlers[route]?.(data),
   }),
@@ -89,6 +90,34 @@ describe("SettingsPage", () => {
     await interaction.click(screen.getByRole("button", { name: "Guardar negocio" }));
     expect(mocks.handlers["businesses/business-1"]).toHaveBeenCalledWith(expect.objectContaining({ name: "Café ENIU", phone: "3399999999" }));
     expect(mocks.business.updateBusiness).toHaveBeenCalled();
+  });
+
+  it("con Pro deja usar Eniu solo como menú", async () => {
+    const interaction = userEvent.setup();
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    mocks.auth.user = { ...userData, plan: { key: "pro", has_access: true, limits: { allow_orders: true } } };
+    mocks.handlers["businesses/business-1"] = vi.fn().mockResolvedValue({ ok: true, data: { business: { ...businessData, menu_only: true } } });
+    renderPage(); await interaction.click(screen.getByRole("tab", { name: "Negocio" }));
+    expect(screen.getByRole("radio", { name: /Menú y pedidos/ })).toHaveAttribute("aria-checked", "true");
+    await interaction.click(screen.getByRole("radio", { name: /Solo menú/ }));
+    expect(mocks.handlers["businesses/business-1"]).toHaveBeenCalledWith({ menu_only: true });
+    expect(mocks.business.updateBusiness).toHaveBeenCalledWith(expect.objectContaining({ menu_only: true }));
+  });
+
+  it("sin Pro, elegir pedidos lleva a contratar Pro", async () => {
+    const interaction = userEvent.setup();
+    const prices = { essential: { amount: 99, currency: "mxn" }, pro: { amount: 299, currency: "mxn" } };
+    mocks.handlers["billing/subscription:get"] = () => Promise.resolve({ ok: true, data: { plan: { key: "free", has_access: false, status: "inactive" }, prices } });
+    mocks.handlers["billing/checkout"] = vi.fn().mockResolvedValue({ ok: false, data: { message: "Stripe no responde" } });
+    renderPage(); await interaction.click(screen.getByRole("tab", { name: "Negocio" }));
+    expect(screen.getByRole("radio", { name: /Solo menú/ })).toHaveAttribute("aria-checked", "true");
+    await interaction.click(screen.getByRole("radio", { name: /Menú y pedidos/ }));
+    expect(mocks.navigate).toHaveBeenCalledWith("/dashboard/settings?tab=billing&plan=pro");
+    const button = await screen.findByRole("button", { name: "Contratar Plan Pro" });
+    await waitFor(() => expect(button).toBeEnabled());
+    await interaction.click(button);
+    expect(mocks.handlers["billing/checkout"]).toHaveBeenCalledWith({ plan: "pro" });
+    expect(await screen.findByText("Stripe no responde")).toBeInTheDocument();
   });
 
   it("valida, cambia la contraseña y reemplaza la sesión", async () => {

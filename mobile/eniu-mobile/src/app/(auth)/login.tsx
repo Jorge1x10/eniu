@@ -1,19 +1,16 @@
 import { Link, router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Linking, Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { AppleAuthButton } from '@/components/apple-auth-button';
 import { AuthDivider, AuthShell } from '@/components/auth-shell';
-import { AuthTabs } from '@/components/auth-tabs';
 import { GoogleAuthButton } from '@/components/google-auth-button';
 import { PasswordField } from '@/components/password-field';
 import { Button } from '@/components/ui/button';
 import { Feedback } from '@/components/ui/feedback';
 import { FormField } from '@/components/ui/form-field';
-import { ArrowRightIcon, MailIcon } from '@/components/ui/icons';
 import { useEniuTheme } from '@/constants/eniu-theme';
-import { PRIVACY_URL, TERMS_URL } from '@/constants/legal';
 import { useAuth } from '@/features/auth/auth-context';
 
 export default function LoginScreen() {
@@ -38,22 +35,17 @@ export default function LoginScreen() {
     } finally { setLoading(false); }
   }
 
+  function back() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/(auth)/welcome');
+  }
+
   return (
-    <AuthShell headline={<>{t("Tu menú,\nsiempre")}{'\n'}<Text style={{ color: theme.yellow }}>{t("al día.")}</Text></>}>
-      <AuthTabs active="login" />
-
-      <View style={{ gap: 10 }}>
-        <AppleAuthButton mode="login" />
-        <GoogleAuthButton mode="login" />
-      </View>
-
-      <AuthDivider />
-
+    <AuthShell onBack={back} headline={<>{t("Tu menú, siempre")}{'\n'}<Text style={{ color: theme.yellow }}>{t("al día.")}</Text></>}>
       <FormField
         label={t("Correo o usuario")}
         value={identifier}
-        onChangeText={setIdentifier}
-        icon={<MailIcon color={theme.muted} size={18} />}
+        onChangeText={(value) => { setIdentifier(value); setError(''); }}
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="username"
@@ -68,17 +60,16 @@ export default function LoginScreen() {
         ref={passwordRef}
         label={t("Contraseña")}
         value={password}
-        onChangeText={setPassword}
+        onChangeText={(value) => { setPassword(value); setError(''); }}
         autoComplete="current-password"
         textContentType="password"
-        placeholder={t("Tu contraseña")}
         returnKeyType="go"
         onSubmitEditing={submit}
         labelAccessory={(
           <Link href="/(auth)/forgot-password" asChild>
-            {/* 16 de texto + 14 arriba y abajo: área táctil de 44. */}
+            {/* 17 de texto + 14 arriba y abajo: área táctil de 45. */}
             <Pressable accessibilityRole="link" hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }}>
-              <Text style={{ color: theme.muted, fontSize: 13, lineHeight: 16, fontWeight: '600' }}>{t("¿La olvidaste?")}</Text>
+              <Text style={{ color: theme.muted, fontSize: 14, fontWeight: '700' }}>{t("¿La olvidaste?")}</Text>
             </Pressable>
           </Link>
         )}
@@ -86,18 +77,24 @@ export default function LoginScreen() {
 
       <Feedback message={error} />
 
-      <Button size="lg" onPress={submit} loading={loading} trailingIcon={<ArrowRightIcon color={theme.onYellow} size={18} />}>{t("Iniciar sesión")}</Button>
+      <Button size="lg" onPress={submit} loading={loading}>{t("Iniciar sesión")}</Button>
 
-      {/* Sin casilla: quien ya tiene cuenta los aceptó en su día. */}
-      <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap' }}>
-        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(TERMS_URL)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
-          <Text style={{ color: theme.muted, fontSize: 12 }}>{t("Términos y condiciones")}</Text>
-        </Pressable>
-        <Text aria-hidden style={{ color: theme.muted, fontSize: 12 }}>·</Text>
-        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_URL)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
-          <Text style={{ color: theme.muted, fontSize: 12 }}>{t("Aviso de privacidad")}</Text>
-        </Pressable>
+      <AuthDivider />
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <AppleAuthButton mode="login" style={{ flex: 1 }} />
+        <GoogleAuthButton compact mode="login" style={{ flex: 1 }} />
       </View>
+
+      <View style={{ flex: 1 }} />
+
+      <Link href="/(auth)/register" asChild>
+        <Pressable accessibilityRole="link" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: theme.muted, fontSize: 13 }}>
+            {t("¿Nuevo en eniu?")} <Text style={{ color: theme.text, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Crea tu cuenta")}</Text>
+          </Text>
+        </Pressable>
+      </Link>
     </AuthShell>
   );
 }

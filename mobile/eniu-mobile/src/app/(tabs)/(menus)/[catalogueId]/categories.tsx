@@ -92,7 +92,7 @@ export default function CategoriesScreen() {
         </View>
       ) : <EmptyState title={t("Sin categorías")} description={t("Organiza los productos de este menú creando categorías.")} action={t("Crear categoría")} onAction={() => startEdit()} />}
 
-      <Button variant="secondary" onPress={() => router.push({ pathname: '/(tabs)/(menus)/[catalogueId]/products', params: { catalogueId } })}>{t("Ver productos de este menú")}</Button>
+      <Button variant="secondary" onPress={() => router.push({ pathname: '/(tabs)/(menus)/[catalogueId]', params: { catalogueId } })}>{t("Ver productos de este menú")}</Button>
 
       <SheetModal visible={formOpen} title={editing ? t("Editar categoría") : t("Nueva categoría")} onClose={() => setFormOpen(false)} busy={saving}>
         <FormField label={t("Nombre")} value={name} onChangeText={setName} maxLength={64} placeholder={t("Bebidas")} />

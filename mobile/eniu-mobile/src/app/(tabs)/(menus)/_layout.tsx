@@ -21,14 +21,12 @@ export default function MenusLayout() {
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false, title: t("Menús") }} />
-      {/* Sin header nativo: esta pantalla dibuja su propia cabecera oscura, que
-          sube hasta el borde y lleva el interruptor de visibilidad. */}
+      {/* Sin header nativo: el detalle dibuja su cabecera con "Ver como cliente". */}
       <Stack.Screen name="[catalogueId]/index" options={{ headerShown: false, title: t("Menú") }} />
-      {/* Productos y Categorías dibujan su propio encabezado, con el botón de
-          crear a la derecha. */}
-      <Stack.Screen name="[catalogueId]/products" options={{ headerShown: false, title: t("Productos") }} />
+      {/* Categorías dibuja su propio encabezado, con el botón de crear a la
+          derecha. Los productos viven en el detalle del menú. */}
       <Stack.Screen name="[catalogueId]/categories" options={{ headerShown: false, title: t("Categorías") }} />
-      <Stack.Screen name="[catalogueId]/template" options={{ title: t("Diseño del menú") }} />
+      <Stack.Screen name="[catalogueId]/template" options={{ headerShown: false, title: t("Diseño y plantilla") }} />
       <Stack.Screen name="[catalogueId]/promotions" options={{ title: t("Promociones") }} />
       <Stack.Screen name="[catalogueId]/publication" options={{ title: t("Publicar y compartir") }} />
     </Stack>

@@ -74,8 +74,8 @@ export default function TakeawayScreen() {
 
       {locked ? (
         <View style={{ ...cardStyle(theme, 20), padding: 16, gap: 8 }}>
-          <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{t("Pedidos, mesas y caja vienen con Esencial")}</Text>
-          <Pressable accessibilityRole="link" onPress={() => router.push('/paywall')} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
+          <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{t("Pedidos, mesas y caja vienen con Pro")}</Text>
+          <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/paywall', params: { plan: 'pro' } })} hitSlop={10}><Text style={{ color: theme.text, fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{t("Ver planes")}</Text></Pressable>
         </View>
       ) : null}
 
@@ -174,7 +174,7 @@ function DeliveryForm({ businessId, locked, onSaved }: { businessId: string; loc
         </View>
         <EniuSwitch value={form.enabled} disabled={locked && !form.enabled} onValueChange={(enabled) => update({ enabled })} accessibilityLabel={t("Entregar a domicilio")} />
       </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
         <View style={{ flex: 1 }}><AmountInput label={t("Costo de envío")} value={form.fee} onChangeText={(fee) => update({ fee })} placeholder="0.00" invalid={feeCents === null} /></View>
         <View style={{ flex: 1 }}><AmountInput label={t("Pedido mínimo (opcional)")} value={form.minOrder} onChangeText={(minOrder) => update({ minOrder })} placeholder={t("Sin mínimo")} invalid={form.minOrder.trim() !== '' && minCents === null} /></View>
       </View>

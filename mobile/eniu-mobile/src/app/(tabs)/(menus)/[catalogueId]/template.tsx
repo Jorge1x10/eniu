@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +8,7 @@ import { BusinessPhotoField } from '@/components/business-photo';
 import { Button } from '@/components/ui/button';
 import { ColorField } from '@/components/ui/color-picker';
 import { Feedback } from '@/components/ui/feedback';
-import { CloseIcon, EyeIcon, LockIcon } from '@/components/ui/icons';
+import { ChevronLeftIcon, CloseIcon, EyeIcon, LockIcon } from '@/components/ui/icons';
 import { ImageField, ImageQualitySelector } from '@/components/ui/image-field';
 import { PlanNotice } from '@/components/ui/plan-notice';
 import { ErrorState, LoadingState } from '@/components/ui/screen-state';
@@ -36,7 +36,7 @@ function Section({ title, description, children }: React.PropsWithChildren<{ tit
   return (
     <View style={{ ...cardStyle(theme, 22), gap: 13, padding: 17 }}>
       <View style={{ gap: 3 }}>
-        <Text style={{ color: theme.text, fontSize: 16.5, fontWeight: '900' }}>{title}</Text>
+        <Text style={{ color: theme.text, fontSize: 16, fontWeight: '800' }}>{title}</Text>
         {description ? <Text style={{ color: theme.muted, fontSize: 12, lineHeight: 18 }}>{description}</Text> : null}
       </View>
       {children}
@@ -280,28 +280,41 @@ export default function TemplateScreen() {
   const preview = { templateKey: draft.template_key, theme: draft.theme, business: selectedBusiness, catalogue, categories, products, cover, background, currency, showEniuBadge: limits.show_eniu_badge };
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: appTheme.background }} contentContainerStyle={{ padding: 18, paddingBottom: 120, gap: 16 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <View style={{ flex: 1, backgroundColor: appTheme.background }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: Math.max(insets.top, 12) + 8, paddingBottom: 24, gap: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Volver")} onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/(tabs)/(menus)/[catalogueId]', params: { catalogueId } }))} style={({ pressed }) => ({ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+          <ChevronLeftIcon color={appTheme.text} size={18} />
+        </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
-          {dirty ? <Text style={{ color: appTheme.yellowPressed, fontSize: 12.5, fontWeight: '800' }}>{t("Cambios sin guardar")}</Text> : <Text style={{ color: appTheme.muted, fontSize: 12.5 }}>{t("Todo guardado")}</Text>}
+          <Text accessibilityRole="header" numberOfLines={1} style={{ color: appTheme.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.4 }}>{t("Diseño y plantilla")}</Text>
+          {dirty ? <Text style={{ color: appTheme.muted, fontSize: 12, fontWeight: '700' }}>{t("Cambios sin guardar")}</Text> : null}
         </View>
-        <Button variant="secondary" disabled={!dirty || saving} onPress={discard} style={{ paddingHorizontal: 14 }}>{t("Descartar")}</Button>
-        <Button loading={saving} disabled={!dirty} onPress={save} style={{ paddingHorizontal: 18 }}>{t("Guardar")}</Button>
+        {dirty ? (
+          <Pressable accessibilityRole="button" disabled={saving} onPress={discard} hitSlop={8} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: saving ? 0.4 : pressed ? 0.6 : 1 })}>
+            <Text style={{ color: appTheme.text, fontSize: 14, fontWeight: '700', textDecorationLine: 'underline' }}>{t("Descartar")}</Text>
+          </Pressable>
+        ) : null}
       </View>
       <Feedback message={error} /><Feedback message={success} tone="success" />
       {problems.contrast ? <Feedback message={t("{{error}} Ajústalo antes de guardar.", { error: problems.contrast })} /> : null}
 
-      <View style={{ gap: 11, alignItems: 'center' }}>
-        <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <EyeIcon color={appTheme.text} size={17} />
-          <Text style={{ color: appTheme.text, fontSize: 16.5, fontWeight: '900', flex: 1 }}>{t("Vista previa")}</Text>
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setExpanded(true)}><Text style={{ color: appTheme.yellowPressed, fontSize: 13, fontWeight: '800' }}>{t("Ampliar")}</Text></Pressable>
+      {/* La vista previa sale del borde inferior de un panel arena, como un teléfono asomándose. */}
+      <View style={{ height: 320, borderRadius: 26, borderCurve: 'continuous', backgroundColor: appTheme.sand, alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("Ampliar la vista previa")}
+          onPress={() => setExpanded(true)}
+          style={({ pressed }) => ({ position: 'absolute', top: 12, right: 12, zIndex: 1, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: appTheme.surface, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}
+        >
+          <EyeIcon color={appTheme.text} size={14} />
+          <Text style={{ color: appTheme.text, fontSize: 12, fontWeight: '800' }}>{t("Ampliar")}</Text>
+        </Pressable>
+        <View style={{ width: 250, height: 280, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden', backgroundColor: '#FFFFFF', shadowColor: '#54460F', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: -6 }, elevation: 6 }}>
+          <MenuPreview {...preview} />
         </View>
-        <View style={{ width: 296, borderRadius: 34, borderCurve: 'continuous', borderWidth: 8, borderColor: '#111111', backgroundColor: '#111111', overflow: 'hidden' }}>
-          <View style={{ height: 452, overflow: 'hidden' }}><MenuPreview {...preview} /></View>
-        </View>
-        <Text style={{ color: appTheme.muted, fontSize: 11.5, textAlign: 'center' }}>{t("Así se ve el menú en el teléfono de tus clientes.")}</Text>
       </View>
+      <Text style={{ color: appTheme.muted, fontSize: 12, textAlign: 'center', marginTop: -8 }}>{t("Así se ve el menú en el teléfono de tus clientes.")}</Text>
 
       <Section title={t("Plantilla")} description={t("Define la composición del menú: tarjetas, listas o carta editorial.")}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
@@ -435,7 +448,10 @@ export default function TemplateScreen() {
         <Slider label={t("Duración")} value={draft.splash.duration} min={SPLASH_RANGE.min} max={SPLASH_RANGE.max} step={SPLASH_RANGE.step} unit="s" disabled={splashLocked} onChange={(value) => updateSplash('duration', value)} />
       </Section>
 
-      <Button loading={saving} disabled={!dirty} onPress={save}>{t("Guardar personalización")}</Button>
+    </ScrollView>
+      <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12), backgroundColor: appTheme.background, borderTopWidth: 1, borderTopColor: appTheme.border }}>
+        <Button size="lg" loading={saving} disabled={!dirty} onPress={save}>{t("Guardar diseño")}</Button>
+      </View>
 
       <Modal visible={expanded} animationType="slide" onRequestClose={() => setExpanded(false)}>
         <View style={{ flex: 1, backgroundColor: appTheme.background }}>
@@ -448,6 +464,6 @@ export default function TemplateScreen() {
           <ScrollView contentContainerStyle={{ flexGrow: 1 }}><MenuPreview {...preview} /></ScrollView>
         </View>
       </Modal>
-    </ScrollView>
+    </View>
   );
 }
