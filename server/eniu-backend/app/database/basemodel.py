@@ -1,8 +1,13 @@
 from app import db
 from datetime import datetime,timezone
 import uuid
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy import func
+from sqlalchemy import Uuid, func
+
+# Tipo genérico: en Postgres sigue siendo un UUID nativo; en SQLite (pruebas)
+# se guarda como CHAR(32). El de postgresql daba al SQLite una columna "UUID"
+# con afinidad NUMERIC, y un uuid4 cuyo hex fuera todo dígitos se guardaba como
+# REAL y no se podía volver a leer. Los modelos lo importan de aquí como UUID.
+UUID = Uuid
 
 def utc_now():
     return datetime.now(timezone.utc)
