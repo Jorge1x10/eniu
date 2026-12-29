@@ -28,6 +28,10 @@ class Catalogue(BaseModel):
         nullable=True
     )
 
+    # La última meta de vistas (1, 50, 100…) que ya se avisó al dueño, para
+    # avisar cada una una sola vez (ver `push.services.check_views_milestone`).
+    views_milestone = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+
     business = db.relationship(
         "Business",
         back_populates="catalogues"

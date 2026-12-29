@@ -63,7 +63,9 @@ export function OrdersProvider({ children }: PropsWithChildren) {
   const { limits } = usePlan();
   const { selectedBusiness } = useBusiness();
   const businessId = selectedBusiness?.id;
-  const available = Boolean(limits.allow_orders) && Boolean(businessId);
+  // Pedidos, si el plan los incluye y el negocio no eligió usar Eniu sólo
+  // como menú (Ajustes › Cómo usas Eniu).
+  const available = Boolean(limits.allow_orders) && !selectedBusiness?.menu_only && Boolean(businessId);
   const [accounts, setAccounts] = useState<TableAccount[]>([]);
   const [ordering, setOrderingState] = useState<OrderingState | null>(null);
   const [loaded, setLoaded] = useState(false);

@@ -116,9 +116,9 @@ describe("CashPage", () => {
     it("no ofrece abrir la caja", async () => {
       mocks.cash.current.mockResolvedValueOnce({ ok: true, data: { session: null, last_closed: null } });
       renderPage();
-      expect(await screen.findByRole("heading", { name: "La caja viene con Esencial" })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { name: "La caja viene con Pro" })).toBeInTheDocument();
       expect(screen.queryByLabelText("Fondo inicial")).not.toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Incluido en Esencial" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Incluido en Pro" })).toBeInTheDocument();
     });
 
     it("con la caja abierta deja hacer el corte, pero no registrar movimientos", async () => {

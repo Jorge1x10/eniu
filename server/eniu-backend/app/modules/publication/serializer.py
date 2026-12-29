@@ -1,5 +1,6 @@
 from flask import current_app
 
+from app.modules.business.hours import open_status
 from app import storage
 from app.modules.billing import plans
 from app.modules.billing.guards import plan_key_for_owner_id
@@ -160,6 +161,10 @@ def serialize_public_menu(catalogue):
             # el cliente no tiene de dónde sacar la moneda del negocio y cae
             # al valor por omisión, que sólo es correcto en México.
             "currency": catalogue.business.currency,
+            # Horario y si está abierto ahora (en su zona horaria). Sin
+            # horario, ambos son `None` y el menú no dice nada.
+            "opening_hours": catalogue.business.opening_hours,
+            "open_status": open_status(catalogue.business.opening_hours, catalogue.business.timezone),
         },
         "catalogue": {
             "name": catalogue.name,
@@ -182,12 +187,14 @@ def serialize_public_menu(catalogue):
             "takeaway": bool(
                 catalogue.business.takeaway_enabled
                 and catalogue.business.ordering_enabled
+                and not catalogue.business.menu_only
                 and plans.allows_orders(plan_key)
             ),
             "delivery": bool(
                 catalogue.business.delivery_enabled
                 and catalogue.business.delivery_zones
                 and catalogue.business.ordering_enabled
+                and not catalogue.business.menu_only
                 and plans.allows_orders(plan_key)
             ),
         },

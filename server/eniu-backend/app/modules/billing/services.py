@@ -58,17 +58,38 @@ def _get_or_create_record(user):
     return record
 
 
-def _essential_price():
-    prices = stripe.Price.list(
-        lookup_keys=[current_app.config["STRIPE_ESSENTIAL_LOOKUP_KEY"]],
-        active=True,
-        limit=1,
-    )
+LOOKUP_KEY_SETTINGS = {
+    plans.ESSENTIAL: "STRIPE_ESSENTIAL_LOOKUP_KEY",
+    plans.PRO: "STRIPE_PRO_LOOKUP_KEY",
+}
+
+
+def _lookup_key(plan_key):
+    return current_app.config.get(LOOKUP_KEY_SETTINGS[plan_key])
+
+
+def _plan_for_lookup_key(lookup_key):
+    """Plan que vende un precio de Stripe, por su `lookup_key`; None si ninguno.
+
+    Es lo que permite cambiar de Esencial a Pro (o al revés) desde el portal:
+    Stripe cambia el precio de la suscripción y no toca su `metadata`.
+    """
+    if not lookup_key:
+        return None
+    for plan_key in LOOKUP_KEY_SETTINGS:
+        if _lookup_key(plan_key) == lookup_key:
+            return plan_key
+    return None
+
+
+def _plan_price(plan_key):
+    name = plans.limits_for(plan_key)["name"]
+    prices = stripe.Price.list(lookup_keys=[_lookup_key(plan_key)], active=True, limit=1)
     if not prices.data:
-        raise RuntimeError(_("No se encontró el precio activo del Plan Esencial"))
+        raise RuntimeError(_("No se encontró el precio activo del {plan}", plan=_(name)))
     price = prices.data[0]
     if not price.recurring or price.recurring.interval != "month":
-        raise RuntimeError(_("El precio del Plan Esencial no es mensual"))
+        raise RuntimeError(_("El precio del {plan} no es mensual", plan=_(name)))
     return price
 
 
@@ -80,7 +101,7 @@ ZERO_DECIMAL_CURRENCIES = {
     "pyg", "rwf", "ugx", "vnd", "vuv", "xaf", "xof", "xpf",
 }
 
-PRICE_CACHE_KEY = "billing:essential_price"
+PRICE_CACHE_KEY = "billing:price:{plan}"
 PRICE_CACHE_SECONDS = 300
 
 
@@ -90,8 +111,8 @@ def _amount_from_minor(minor, currency):
     return minor if currency.lower() in ZERO_DECIMAL_CURRENCIES else minor / 100
 
 
-def essential_price_payload():
-    """Precio del Plan Esencial tal como lo cobra Stripe, con sus monedas.
+def price_payload(plan_key):
+    """Precio de un plan de pago tal como lo cobra Stripe, con sus monedas.
 
     Los clientes lo dibujan en lugar de llevar la cifra escrita a mano: un
     importe cableado se queda atrás en cuanto el precio cambia en Stripe, y
@@ -106,14 +127,15 @@ def essential_price_payload():
     if not _stripe_configured():
         return None
 
-    cached = cache.get(PRICE_CACHE_KEY)
+    cache_key = PRICE_CACHE_KEY.format(plan=plan_key)
+    cached = cache.get(cache_key)
     if cached is not None:
         return cached
 
     try:
         _configure_stripe()
         prices = stripe.Price.list(
-            lookup_keys=[current_app.config["STRIPE_ESSENTIAL_LOOKUP_KEY"]],
+            lookup_keys=[_lookup_key(plan_key)],
             active=True,
             limit=1,
             expand=["data.currency_options"],
@@ -138,7 +160,7 @@ def essential_price_payload():
             "interval": price.recurring.interval if price.recurring else None,
             "currencies": options,
         }
-        cache.set(PRICE_CACHE_KEY, payload, timeout=PRICE_CACHE_SECONDS)
+        cache.set(cache_key, payload, timeout=PRICE_CACHE_SECONDS)
         return payload
     except stripe.StripeError as error:
         current_app.logger.warning("Stripe price lookup failed: %s", _error_detail(error))
@@ -150,7 +172,9 @@ def get_subscription(user_id):
     if not user:
         return {"message": _("Usuario no encontrado")}, 404
     plan = user.billing_subscription.to_plan_dict() if user.billing_subscription else plan_payload(FREE)
-    return {"plan": plan, "price": essential_price_payload()}, 200
+    prices = {plan_key: price_payload(plan_key) for plan_key in plans.PAID_PLAN_KEYS}
+    # `price` es el de Esencial, para el panel web que todavía no lee `prices`.
+    return {"plan": plan, "price": prices[plans.ESSENTIAL], "prices": prices}, 200
 
 
 def _stripe_locale(user):
@@ -218,7 +242,9 @@ def _consent_options(user):
     }
 
 
-def create_checkout(user_id):
+def create_checkout(user_id, plan_key=plans.ESSENTIAL):
+    if plan_key not in plans.PAID_PLAN_KEYS:
+        return {"message": _("Ese plan no existe")}, 400
     if not _stripe_configured():
         return {"message": _("Stripe no está configurado")}, 503
     user = _user(user_id)
@@ -240,7 +266,7 @@ def create_checkout(user_id):
             record.stripe_customer_id = customer.id
             db.session.commit()
 
-        price = _essential_price()
+        price = _plan_price(plan_key)
         suffix = "".join(random.SystemRandom().choice(string.ascii_lowercase) for _ in range(8))
         frontend_url = current_app.config["FRONTEND_URL"]
         session = stripe.checkout.Session.create(
@@ -269,9 +295,9 @@ def create_checkout(user_id):
             tax_id_collection={"enabled": True},
             subscription_data={
                 "billing_mode": {"type": "flexible"},
-                "metadata": {"eniu_user_id": str(user.id), "plan_key": "essential"},
+                "metadata": {"eniu_user_id": str(user.id), "plan_key": plan_key},
             },
-            metadata={"eniu_user_id": str(user.id), "plan_key": "essential"},
+            metadata={"eniu_user_id": str(user.id), "plan_key": plan_key},
             success_url=f"{frontend_url}/dashboard/settings?billing=success&session_id={{CHECKOUT_SESSION_ID}}",
             cancel_url=f"{frontend_url}/dashboard/settings?billing=cancelled",
             integration_identifier=f"eniu_checkout_{suffix}",
@@ -445,7 +471,11 @@ def _sync_subscription(subscription, fallback_user_id=None):
     record.stripe_customer_id = customer_id or record.stripe_customer_id
     record.stripe_subscription_id = subscription.get("id")
     record.stripe_price_id = price.get("id") if price else record.stripe_price_id
-    record.plan_key = metadata.get("plan_key", "essential")
+    record.plan_key = (
+        _plan_for_lookup_key(price.get("lookup_key") if price else None)
+        or metadata.get("plan_key")
+        or plans.ESSENTIAL
+    )
     record.status = subscription.get("status", "inactive")
     record.cancel_at_period_end = bool(subscription.get("cancel_at_period_end"))
     record.current_period_end = _period_end(subscription)

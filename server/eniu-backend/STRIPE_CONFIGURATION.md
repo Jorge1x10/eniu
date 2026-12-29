@@ -1,7 +1,14 @@
 # Configuración de Stripe Billing
 
-La integración usa Stripe Checkout alojado para contratar **ENIU Esencial** y
-Customer Portal para administrar la suscripción.
+La integración usa Stripe Checkout alojado para contratar **Eniu Esencial**
+(el menú completo) o **Eniu Pro** (Esencial más pedidos, mesas, comanda y
+caja), y Customer Portal para administrar la suscripción.
+
+Cada plan es un precio mensual en Stripe con su `lookup_key`. El checkout
+recibe `{"plan": "essential" | "pro"}`; el webhook deduce el plan del
+`lookup_key` del precio de la suscripción, así que cambiar de plan desde el
+portal (si se habilita "cambiar de plan" con los dos precios) se refleja solo.
+Mientras no exista el precio de Pro, contratarlo desde la web responde 503.
 
 ## Secretos
 
@@ -12,6 +19,7 @@ entorno de despliegue):
 STRIPE_API_KEY=rk_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_ESSENTIAL_LOOKUP_KEY=eniu_essential_monthly
+STRIPE_PRO_LOOKUP_KEY=eniu_pro_monthly
 STRIPE_API_VERSION=2026-06-24.dahlia
 FRONTEND_URL=https://app.eniu.example
 ```

@@ -199,7 +199,7 @@ describe("OrdersPage", () => {
   it("explica que el plan no incluye pedidos y no ofrece activarlos", async () => {
     mocks.service.live.mockResolvedValue(snapshot([], 1, { enabled: false, reason: "plan" }));
     renderPage();
-    expect(await screen.findByText(/Pedidos, mesas y caja vienen con Esencial/)).toBeInTheDocument();
+    expect(await screen.findByText(/Pedidos, mesas y caja vienen con Pro/)).toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 

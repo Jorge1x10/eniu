@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router";
 import { useBusiness } from "../../Business/services/useBusiness";
 import { useAuth } from "../../auth/hooks/useAuth";
 import { useApi } from "../../auth/services/useApi";
+import { usePlan } from "../../auth/hooks/usePlan";
 import PasswordField from "../components/PasswordField";
 import { getStoredTheme, saveTheme } from "../utils/theme";
 import { PRIVACY_URL } from "../../../constants/legal";
@@ -72,6 +73,7 @@ export default function SettingsPage() {
         <div role="tabpanel">
           {activeTab === "profile" && <ProfileForm user={user} setUser={setUser} />}
           {activeTab === "business" && <BusinessSettings key={selectedBusiness?.id || "no-business"} business={selectedBusiness} isLoading={isLoadingBusinesses} updateBusiness={updateBusiness} />}
+          {activeTab === "business" && selectedBusiness && !isLoadingBusinesses && <UsageModeSettings key={`mode-${selectedBusiness.id}`} business={selectedBusiness} updateBusiness={updateBusiness} onUpgrade={() => { navigate("/dashboard/settings?tab=billing&plan=pro"); setActiveTab("billing"); }} />}
           {activeTab === "billing" && <BillingSettings user={user} setUser={setUser} />}
           {activeTab === "security" && <SecuritySettings user={user} onLogout={handleLogout} />}
         </div>
@@ -96,6 +98,25 @@ function formatPlanPrice(price) {
   return formatCurrency(price.currencies?.[currency] ?? price.amount, currency.toUpperCase());
 }
 
+/**
+ * Lo que trae cada plan. Pro es Esencial más todo lo de atender: por eso su
+ * texto sólo nombra lo que añade y no repite la lista de Esencial.
+ */
+const PLAN_TIERS = [
+  {
+    key: "essential",
+    name: "ENIU Esencial",
+    description: "Productos ilimitados, hasta 5 menús por negocio y 3 negocios, todas las plantillas y tipografías, portada y fondo, estadísticas completas y tu menú sin la insignia de Eniu.",
+    cta: "Contratar Plan Esencial",
+  },
+  {
+    key: "pro",
+    name: "ENIU Pro",
+    description: "Todo lo de Esencial, más pedidos desde el menú, mesas con QR, comanda, caja y pedidos para llevar o a domicilio.",
+    cta: "Contratar Plan Pro",
+  },
+];
+
 function BillingSettings({ user, setUser }) {
   const { t } = useTranslation();
 
@@ -103,9 +124,13 @@ function BillingSettings({ user, setUser }) {
   const checkoutApi = useApi("billing/checkout");
   const portalApi = useApi("billing/portal");
   const [plan, setPlan] = useState(user.plan || null);
-  const [price, setPrice] = useState(null);
+  const [prices, setPrices] = useState({});
+  const [pending, setPending] = useState(null);
   const [error, setError] = useState("");
-  const checkoutResult = new URLSearchParams(window.location.search).get("billing");
+  const params = new URLSearchParams(window.location.search);
+  const checkoutResult = params.get("billing");
+  // Quien llega desde un aviso de "Incluido en Pro" viene a ver ese plan.
+  const requested = params.get("plan");
 
   useEffect(() => {
     let active = true;
@@ -113,7 +138,7 @@ function BillingSettings({ user, setUser }) {
       if (!active) return;
       if (response.ok) {
         setPlan(response.data.plan);
-        setPrice(response.data.price || null);
+        setPrices(response.data.prices || { essential: response.data.price || null });
         setUser((current) => current ? { ...current, plan: response.data.plan } : current);
       } else {
         setError(response.data?.message || t("No fue posible consultar tu suscripción."));
@@ -122,9 +147,9 @@ function BillingSettings({ user, setUser }) {
     return () => { active = false; };
   }, [getSubscription, setUser]);
 
-  async function redirectTo(endpoint) {
+  async function redirectTo(endpoint, body = {}) {
     setError("");
-    const response = await endpoint.post({});
+    const response = await endpoint.post(body);
     if (!response.ok || !response.data?.url) {
       setError(response.data?.message || t("No fue posible abrir Stripe."));
       return;
@@ -132,7 +157,18 @@ function BillingSettings({ user, setUser }) {
     window.location.assign(response.data.url);
   }
 
+  async function subscribe(planKey) {
+    setPending(planKey);
+    try {
+      await redirectTo(checkoutApi, { plan: planKey });
+    } finally {
+      setPending(null);
+    }
+  }
+
   const active = Boolean(plan?.has_access);
+  const currentKey = active ? plan?.key : null;
+  const highlighted = currentKey || (requested === "essential" || requested === "pro" ? requested : "pro");
   const statusLabels = {
     active: t("Activa"),
     trialing: t("En prueba"),
@@ -145,32 +181,56 @@ function BillingSettings({ user, setUser }) {
   const renewal = plan?.current_period_end
     ? formatDate(new Date(plan.current_period_end), { dateStyle: "long" })
     : null;
+  const anyPrice = prices.essential || prices.pro;
+  const multiCurrency = anyPrice?.currencies && Object.keys(anyPrice.currencies).length > 1;
+  const buttonClass = "min-h-11 cursor-pointer rounded-xl px-5 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-60";
 
   return <Card title={t("Plan y facturación")} description={t("Contrata y administra tu suscripción recurrente de ENIU mediante Stripe.")}>
     <div className="space-y-5">
       {checkoutResult === "success" && <p role="status" className="rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">{t("Pago recibido. Estamos confirmando el estado de tu suscripción.")}</p>}
       {checkoutResult === "cancelled" && <p role="status" className="rounded-xl border border-[#E9DDB7] bg-[#FFF8DE] p-3 text-sm text-[#66540E]">{t("La contratación se canceló y no se realizó ningún cargo.")}</p>}
-      <div className="rounded-2xl border border-[#E9DDB7] bg-[#FFF8DE] p-5">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-          <div>
-            <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#8A7420]">{t("ENIU Esencial")}</p>
-            {/* El importe viene de Stripe y no escrito aquí: desde que el
-                precio tiene más de una moneda, una cifra fija sería incorrecta
-                para media audiencia, y además quedaría atrás en cuanto cambie. */}
-            {price && <p className="mt-2 text-3xl font-black text-[#111111]">{formatPlanPrice(price)} <span className="text-base font-semibold text-[#666666]">{t("al mes")}</span></p>}
-            <p className="mt-3 max-w-xl text-sm leading-6 text-[#555555]">{t("Productos ilimitados, hasta 5 menús por negocio y 3 negocios, todas las plantillas y tipografías, portada y fondo, estadísticas completas y tu menú sin la insignia de Eniu.")}</p>
-            {price?.currencies && Object.keys(price.currencies).length > 1 && (
-              <p className="mt-2 text-xs text-[#777777]">{t("Se cobra en tu moneda local cuando está disponible.")}</p>
-            )}
-          </div>
-          <span className={`w-fit rounded-full px-3 py-1 text-xs font-bold ${active ? "bg-green-100 text-green-800" : "bg-white text-[#555555]"}`}>{subscriptionLoading ? t("Consultando...") : statusLabels[plan?.status] || plan?.status || t("Sin suscripción")}</span>
-        </div>
-        {renewal && <p className="mt-4 text-sm text-[#555555]">{plan.cancel_at_period_end ? t("Acceso disponible hasta") : t("Próxima renovación")}: <strong>{renewal}</strong></p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-sm text-[#555555]">{t("Estado")}:</span>
+        <span className={`w-fit rounded-full px-3 py-1 text-xs font-bold ${active ? "bg-green-100 text-green-800" : "bg-[#F3F3F3] text-[#555555]"}`}>{subscriptionLoading ? t("Consultando...") : statusLabels[plan?.status] || plan?.status || t("Sin suscripción")}</span>
+        {renewal && <span className="text-sm text-[#555555]">{plan.cancel_at_period_end ? t("Acceso disponible hasta") : t("Próxima renovación")}: <strong>{renewal}</strong></span>}
       </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        {PLAN_TIERS.map((tier) => {
+          const price = prices[tier.key];
+          const isCurrent = currentKey === tier.key;
+          const isHighlighted = highlighted === tier.key;
+          return (
+            <div key={tier.key} className={`flex flex-col rounded-2xl border p-5 ${isHighlighted ? "border-[#E8C93D] bg-[#FFF8DE]" : "border-[#E9DDB7] bg-white"}`}>
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#8A7420]">{t(tier.name)}</p>
+                {isCurrent && <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-800">{t("Tu plan")}</span>}
+              </div>
+              {/* El importe viene de Stripe y no escrito aquí: con más de una
+                  moneda una cifra fija sería incorrecta para media audiencia, y
+                  además quedaría atrás en cuanto cambie. */}
+              {price
+                ? <p className="mt-2 text-3xl font-black text-[#111111]">{formatPlanPrice(price)} <span className="text-base font-semibold text-[#666666]">{t("al mes")}</span></p>
+                : <p className="mt-2 text-sm text-[#777777]">{subscriptionLoading ? t("Consultando...") : t("Precio no disponible por ahora")}</p>}
+              <p className="mt-3 flex-1 text-sm leading-6 text-[#555555]">{t(tier.description)}</p>
+              {!active && (
+                <button type="button" disabled={Boolean(pending) || subscriptionLoading || !price} onClick={() => subscribe(tier.key)} className={`mt-5 ${buttonClass} ${isHighlighted ? "bg-[#FFE05A] text-[#111111] hover:bg-[#E8C93D]" : "border border-[#D9D9D9] bg-white text-[#111111] hover:bg-[#F7F3E4]"}`}>
+                  {pending === tier.key ? t("Preparando...") : t(tier.cta)}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {multiCurrency && <p className="text-xs text-[#777777]">{t("Se cobra en tu moneda local cuando está disponible.")}</p>}
       <Feedback error={error} />
-      <div className="flex flex-col gap-3 sm:flex-row">
-        {active ? <button type="button" disabled={portalApi.loading} onClick={() => redirectTo(portalApi)} className="min-h-11 cursor-pointer rounded-xl bg-[#FFE05A] px-5 py-3 font-bold text-[#111111] hover:bg-[#E8C93D] disabled:opacity-60">{portalApi.loading ? t("Abriendo...") : t("Administrar suscripción")}</button> : <button type="button" disabled={checkoutApi.loading || subscriptionLoading} onClick={() => redirectTo(checkoutApi)} className="min-h-11 cursor-pointer rounded-xl bg-[#FFE05A] px-5 py-3 font-bold text-[#111111] hover:bg-[#E8C93D] disabled:opacity-60">{checkoutApi.loading ? t("Preparando...") : t("Contratar Plan Esencial")}</button>}
-      </div>
+      {active && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <button type="button" disabled={portalApi.loading} onClick={() => redirectTo(portalApi)} className={`${buttonClass} bg-[#FFE05A] text-[#111111] hover:bg-[#E8C93D]`}>{portalApi.loading ? t("Abriendo...") : t("Administrar suscripción")}</button>
+          {/* Cambiar de plan con una suscripción viva se hace en el portal: un
+              segundo checkout crearía otra suscripción y cobraría dos veces. */}
+          {currentKey === "essential" && <p className="text-sm text-[#555555]">{t("Para pasar a Pro, cambia de plan desde Administrar suscripción.")}</p>}
+        </div>
+      )}
       <p className="text-xs leading-5 text-[#777777]">{t("El cobro es recurrente mensual. Stripe procesa el pago y permite actualizar el método de pago o cancelar desde su portal seguro.")}</p>
     </div>
   </Card>;
@@ -406,6 +466,69 @@ function BusinessSettings({ business, isLoading, updateBusiness }) {
     <label className="block sm:col-span-2"><span className="mb-2 block text-sm font-semibold text-[#2A2A2A]">{t("Descripción")}</span><textarea id="business-description" name="description" rows={4} maxLength={2000} value={form.description} onChange={update} className="w-full resize-y rounded-xl border border-[#D9D9D9] bg-white px-4 py-3 outline-none focus:border-[#E8C93D] focus:ring-2 focus:ring-[#FFE05A]/50" /></label>
     <div className="space-y-4 sm:col-span-2"><Feedback error={error} success={success} /><PrimaryButton loading={loading}>{t("Guardar negocio")}</PrimaryButton></div>
   </form></Card>;
+}
+
+/**
+ * Elige si el negocio usa Eniu sólo como menú o también para recibir pedidos.
+ *
+ * Es una decisión del negocio, aparte del plan: con Pro se puede preferir el
+ * menú solo, y entonces Pedidos, Mesas y Caja dejan de estorbar en el panel.
+ * Sin Pro, "Menú y pedidos" lleva a contratarlo en vez de guardarse.
+ */
+function UsageModeSettings({ business, updateBusiness, onUpgrade }) {
+  const { t } = useTranslation();
+  const { limits } = usePlan();
+  const { patch, loading } = useApi(`businesses/${business.id}`);
+  const [error, setError] = useState("");
+  const planHasOrders = Boolean(limits.allow_orders);
+  const current = business.menu_only || !planHasOrders ? "menu" : "orders";
+
+  async function choose(mode) {
+    if (loading || mode === current) return;
+    setError("");
+    if (mode === "orders" && !planHasOrders) {
+      onUpgrade();
+      return;
+    }
+    if (mode === "menu" && !window.confirm(t("Tus clientes ya no podrán pedir desde la mesa, para llevar ni a domicilio. Tus mesas y ajustes se guardan por si vuelves."))) return;
+    const response = await patch({ menu_only: mode === "menu" });
+    if (!response.ok) {
+      setError(response.data?.message || t("No pudimos guardar el cambio. Revisa tu conexión e inténtalo de nuevo."));
+      return;
+    }
+    updateBusiness(response.data.business);
+  }
+
+  const options = [
+    { mode: "menu", title: t("Solo menú"), body: t("Tus clientes ven tu menú y tus precios desde el QR o el enlace. No piden desde el celular.") },
+    { mode: "orders", title: t("Menú y pedidos"), body: t("Pedidos desde la mesa, para llevar y a domicilio, con mesas y QR, comanda y caja."), badge: planHasOrders ? null : t("Con Pro") },
+  ];
+
+  return <Card title={t("Cómo usas Eniu")} description={t("Puedes cambiarlo cuando quieras. No se borra nada.")}>
+    <div role="radiogroup" aria-label={t("Cómo usas Eniu")} className="grid gap-4 sm:grid-cols-2">
+      {options.map((option) => {
+        const selected = current === option.mode;
+        return (
+          <button
+            key={option.mode}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            disabled={loading}
+            onClick={() => choose(option.mode)}
+            className={`flex cursor-pointer flex-col items-start rounded-2xl border p-5 text-left transition disabled:cursor-wait disabled:opacity-70 ${selected ? "border-[#E8C93D] bg-[#FFF8DE] ring-2 ring-[#FFE05A]/60" : "border-[#E9DDB7] bg-white hover:bg-[#FFFCF0]"}`}
+          >
+            <span className="flex w-full items-center justify-between gap-3">
+              <span className="text-base font-bold text-[#111111]">{option.title}</span>
+              {option.badge && <span className="rounded-full bg-[#111111] px-2.5 py-0.5 text-xs font-bold text-[#FFE05A]">{option.badge}</span>}
+            </span>
+            <span className="mt-2 text-sm leading-6 text-[#555555]">{option.body}</span>
+          </button>
+        );
+      })}
+    </div>
+    {error && <div className="mt-4"><Feedback error={error} /></div>}
+  </Card>;
 }
 
 function SecuritySettings({ user, onLogout }) {
