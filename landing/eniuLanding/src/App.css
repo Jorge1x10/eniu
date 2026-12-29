@@ -91,6 +91,7 @@ em { font-style:normal; color:var(--text); background:linear-gradient(transparen
 .legal-section p:last-child { margin-bottom:0; }
 .legal-section strong { color:var(--text); font-weight:700; }
 .legal-section ul { @apply m-0 list-disc; padding:0 0 0 22px; }
+.legal-section ul+p { margin-top:14px; }
 .legal-section li { color:var(--muted); font-size:15px; line-height:1.75; margin:0 0 10px; max-width:66ch; }
 .legal-section li:last-child { margin-bottom:0; }
 .legal-section a { font-weight:700; text-decoration:underline; text-underline-offset:4px; }
@@ -238,18 +239,6 @@ a.social-chip:hover { transform:translateY(-4px) rotate(-1.5deg); border-color:v
 .faq-item.open .faq-a { grid-template-rows:1fr; }
 .faq-a>div { overflow:hidden; }
 .faq-a p { color:var(--muted); line-height:1.7; max-width:66ch; margin:0 0 26px; font-size:15px; }
-
-/* ---------- Página legal ---------- */
-.legal-page { @apply mx-auto; width:min(820px,calc(100% - 48px)); padding:56px 0 110px; }
-.legal-head h1 { font-family:'Manrope',sans-serif; font-weight:800; font-size:clamp(40px,5vw,62px); line-height:1; letter-spacing:-3px; margin:0; }
-.legal-head .hero-lead { margin:24px 0 0; }
-.legal-date { font-size:12px; color:var(--muted); margin:16px 0 0; letter-spacing:.4px; }
-.legal-notice { @apply rounded-2xl border p-5 text-sm leading-6; border-color:var(--line); background:var(--surface-alt); margin:38px 0 6px; }
-.legal-section { margin-top:34px; }
-.legal-section h2 { font:800 20px/1.3 'Manrope',sans-serif; margin:0 0 10px; }
-.legal-section p { color:var(--muted); line-height:1.75; margin:0; }
-.legal-section a,.legal-back a { font-weight:700; text-decoration:underline; text-underline-offset:4px; }
-.legal-back { margin-top:52px; }
 
 /* ---------- Animaciones ---------- */
 @keyframes rise-in { from { opacity:0; transform:translateY(22px); } }
