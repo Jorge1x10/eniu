@@ -66,7 +66,7 @@ describe('árbol de contenido', () => {
     // Lo exento se escribe igual en los dos idiomas a propósito: nombres
     // propios de platos y marcas, y las duraciones de la guía, donde "5 min"
     // ya es la forma en ambos.
-    const shared = new Set(['Casa Nopal', 'Café de olla', 'Inter', 'Poppins', 'Lora', 'Playfair Display', 'Eniu'])
+    const shared = new Set(['Casa Nopal', 'Café de olla', 'Inter', 'Poppins', 'Lora', 'Playfair Display', 'Eniu', 'Eniu Pro', 'CASA NOPAL'])
     const ignoredPaths = [/^onboarding\.steps\[\d+\]\.minutes$/]
     const leftovers = []
 
