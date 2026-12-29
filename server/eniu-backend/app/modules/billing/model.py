@@ -8,10 +8,19 @@ ACCESS_STATUSES = {"active", "trialing"}
 
 class BillingSubscription(BaseModel):
     __tablename__ = "billing_subscriptions"
+    # La unicidad vive en restricciones con nombre y los índices son aparte,
+    # tal como los creó la migración a9c8e7d6b5f4. Con `unique=True, index=True`
+    # en la columna, SQLAlchemy esperaría un único índice UNIQUE y cada
+    # `flask db migrate` propondría borrar estas restricciones.
+    __table_args__ = (
+        db.UniqueConstraint("user_id", name="uq_billing_subscriptions_user_id"),
+        db.UniqueConstraint("stripe_customer_id", name="uq_billing_subscriptions_stripe_customer_id"),
+        db.UniqueConstraint("stripe_subscription_id", name="uq_billing_subscriptions_stripe_subscription_id"),
+    )
 
-    user_id = db.Column(UUID(as_uuid=True), db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True, index=True)
-    stripe_customer_id = db.Column(db.String(255), nullable=True, unique=True, index=True)
-    stripe_subscription_id = db.Column(db.String(255), nullable=True, unique=True, index=True)
+    user_id = db.Column(UUID(as_uuid=True), db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    stripe_customer_id = db.Column(db.String(255), nullable=True, index=True)
+    stripe_subscription_id = db.Column(db.String(255), nullable=True, index=True)
     stripe_price_id = db.Column(db.String(255), nullable=True)
     # Quién cobra hoy: "stripe" (web) o la tienda del teléfono. Es una sola fila
     # por usuario a propósito —una suscripción activa a la vez—, así que este
