@@ -82,9 +82,10 @@ export type OfferingResult =
 
 /**
  * Los paquetes que se ofrecen hoy, en el orden del panel: por ejemplo el
- * mensual y el anual. Se toman de la oferta activa de RevenueCat, no de una
- * lista escrita aquí: así sumar un plan anual o cambiar un precio no obliga a
- * publicar una versión nueva en las tiendas.
+ * mensual y el anual. Se toman de la oferta activa de RevenueCat (Esencial)
+ * y de la oferta `pro` (ver `PRO_OFFERING`), no de una lista escrita aquí:
+ * así sumar un plan anual o cambiar un precio no obliga a publicar una
+ * versión nueva en las tiendas.
  *
  * Un producto sólo llega hasta aquí si App Store Connect lo devuelve, y eso
  * exige el Contrato de Apps de Pago activo y el producto al menos en "Listo
@@ -110,17 +111,39 @@ export async function currentPackages(): Promise<OfferingResult> {
     throw error;
   }
   const current = offerings.current;
-  if (!current) {
+  const pro = offerings.all[PRO_OFFERING];
+  if (!current && !pro) {
     const problem = Object.keys(offerings.all).length ? 'sin-oferta-actual' : 'sin-ofertas';
     console.warn('RevenueCat: sin oferta utilizable', { problem, ofertas: Object.keys(offerings.all) });
     return { items: [], problem };
   }
-  const items = current.availablePackages;
+  // La oferta actual primero (Esencial) y luego la de Pro, sin repetir un
+  // producto que esté en las dos.
+  const seen = new Set<string>();
+  const items = [...(current?.availablePackages ?? []), ...(pro && pro !== current ? pro.availablePackages : [])]
+    .filter((item) => !seen.has(item.product.identifier) && Boolean(seen.add(item.product.identifier)));
   if (!items.length) {
-    console.warn('RevenueCat: la oferta actual no trae paquetes', { oferta: current.identifier });
+    console.warn('RevenueCat: las ofertas no traen paquetes', { actual: current?.identifier, pro: pro?.identifier });
     return { items: [], problem: 'oferta-vacia' };
   }
   return { items, problem: null };
+}
+
+/**
+ * Identificador de la oferta de RevenueCat que vende Pro.
+ *
+ * Pro va en una oferta aparte y **no** en la actual a propósito: la build 9
+ * de la tienda (2.2.0) pinta cada paquete de la oferta actual como Esencial,
+ * sin nombre de plan. Si Pro entrara ahí, quien tiene esa versión vería un
+ * segundo precio con los beneficios de Esencial y podría comprar Pro sin
+ * saberlo, en una app que todavía no tiene pedidos ni caja. Las versiones
+ * nuevas leen las dos ofertas; la 2.2.0 sólo conoce la actual.
+ */
+export const PRO_OFFERING = 'pro';
+
+/** Si el paquete viene de la oferta de Pro, sea cual sea el id de su producto. */
+export function fromProOffering(item: PurchasesPackage) {
+  return item.presentedOfferingContext?.offeringIdentifier === PRO_OFFERING;
 }
 
 export type PurchaseOutcome = 'purchased' | 'cancelled';

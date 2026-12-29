@@ -29,6 +29,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { usePlan } from '@/features/auth/use-plan';
 import {
   currentPackages,
+  fromProOffering,
   purchase,
   purchasesAvailable,
   restore,
@@ -69,11 +70,12 @@ const BENEFITS: Record<PaidPlan, readonly { icon: typeof StarIcon; label: string
 
 /**
  * De qué plan es un paquete de la tienda. La convención está en
- * `REVENUECAT_CONFIGURATION.md`: los productos de Pro llevan "pro" en su
- * identificador (`eniu_pro_monthly`), los de Esencial no.
+ * `REVENUECAT_CONFIGURATION.md`: lo que viene de la oferta `pro` es Pro, y
+ * además los productos de Pro llevan "pro" en su identificador
+ * (`eniu_pro_monthly`), los de Esencial no.
  */
 function planOf(item: PurchasesPackage): PaidPlan {
-  return /(^|[._-])pro([._-]|$)/i.test(item.product.identifier) ? 'pro' : 'essential';
+  return fromProOffering(item) || /(^|[._-])pro([._-]|$)/i.test(item.product.identifier) ? 'pro' : 'essential';
 }
 
 /**
