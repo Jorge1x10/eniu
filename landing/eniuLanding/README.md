@@ -46,6 +46,26 @@ admitan (`.openai/hosting.json`). Hace lo mismo que la reescritura: devuelve
 extensión que no conozca, agrégala a `CONTENT_TYPES` en `server/index.js` o lo
 servirá como binario.
 
+## Medir los anuncios
+
+`src/metaPixel.js` carga el píxel de Meta cuando `VITE_META_PIXEL_ID` tiene un ID
+en `.env.production`. Vacío, no se carga nada ni sale ningún aviso.
+
+Manda dos eventos:
+
+- `PageView`, en cada página del sitio.
+- `Lead`, en cada clic hacia el registro. `content_name` dice desde dónde: `pro`,
+  `plan-pro`, `plan-free`, `inicio`… Es un clic, no una cuenta creada: la cuenta
+  se crea en `app.eniu.app`, donde no hay píxel.
+
+Sólo mide en `eniu.app` y sólo visitas con zona horaria de México, que es donde
+corren los anuncios. Para anunciar en otro país hay que ampliar esa lista y
+revisar antes qué permiso pide ese país: en Europa las cookies necesitan un sí
+previo, y aquí sólo hay un aviso con opción de apagarlas.
+
+El aviso de privacidad describe exactamente esto. Si cambia lo que se envía, se
+cambian los dos idiomas y la fecha de `src/data/legal.js`.
+
 ## Qué vive aquí y por qué
 
 - **Los documentos legales** (`/terminos`, `/privacidad`). Son públicos y sin

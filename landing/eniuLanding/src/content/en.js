@@ -474,6 +474,19 @@ export default {
     footSuffix: '.',
   },
 
+  measurement: {
+    label: 'Ad measurement',
+    notice: 'We use Meta cookies to learn which ads bring us visits.',
+    more: 'What is sent',
+    decline: 'Don’t measure me',
+    accept: 'Got it',
+    isOn: 'Measurement is on in this browser.',
+    isOff: 'Measurement is off in this browser.',
+    turnOff: 'Stop measuring my visits',
+    turnOn: 'Allow measurement',
+    notMeasured: 'We are not measuring your visit in this browser.',
+  },
+
   legal: {
     updatedLabel: 'Last updated:',
     // Eniu opera desde México y sus documentos legales se redactaron en

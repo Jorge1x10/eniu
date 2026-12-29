@@ -93,7 +93,7 @@ function ProSection({ pro }) {
 
 function PlanCard({ plan, badge, delay }) {
   return (
-    <article className={plan.featured ? 'plan-card featured' : 'plan-card'} data-reveal="zoom" style={{ '--reveal-delay': `${delay}ms` }}>
+    <article className={plan.featured ? 'plan-card featured' : 'plan-card'} data-plan={plan.key} data-reveal="zoom" style={{ '--reveal-delay': `${delay}ms` }}>
       {plan.featured && <span className="plan-badge">{badge}</span>}
       <span className="plan-tag">{plan.tag}</span>
       <h3 className="plan-name">{plan.name}</h3>

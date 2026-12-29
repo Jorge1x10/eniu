@@ -1,4 +1,5 @@
 import { LegalDoc, Seccion } from '../../components/LegalDoc.jsx'
+import { MeasurementSwitch } from '../../components/Measurement.jsx'
 import {
   ACTUALIZADA_EN,
   CONTACTO,
@@ -82,12 +83,31 @@ export default function PrivacyEn() {
           store your IP address or your name.
         </p>
         <p>
-          We store nothing on your device: no cookies, no local storage, no identifiers that outlive the
-          visit. While the page is open we use a random identifier that lives only in the browser's
+          On menus we store nothing on your device: no cookies, no local storage, no identifiers that
+          outlive the visit. While the page is open we use a random identifier that lives only in the browser's
           memory and disappears when you close it, and that is transformed with HMAC-SHA256 before being
           stored in our systems. That is why the menu does not ask you for permission for anything:
           there is nothing to permit. The trade-off is that if you come back another day we do not
           recognise you, and the statistics count visits, not people.
+        </p>
+        <p>
+          <strong>If you visit eniu.app from Mexico</strong>, we use the Meta pixel to learn which
+          Facebook and Instagram ads bring us visits. Meta receives the page you opened and the address
+          you arrived with, which identifies the ad; whether you pressed a button to create your account;
+          your IP address and details of your browser. To recognise your browser it stores the{' '}
+          <strong>_fbp</strong> and <strong>_fbc</strong> cookies in it. We do not send it your name,
+          your email, your phone number or any data from your account or your business.
+        </p>
+        <p>
+          The pixel is only on this site: it is not loaded in the dashboard, in the mobile app or on
+          published menus. Nor is it loaded if your browser is set to a time zone outside Mexico or sends
+          the Global Privacy Control signal. We tell you when you arrive, and you can turn it off there
+          or right here:
+        </p>
+        <MeasurementSwitch />
+        <p>
+          Your choice is kept in your browser's local storage, only to remember it. If you clear the
+          site's data, we will tell you again.
         </p>
       </Seccion>
 
@@ -124,21 +144,28 @@ export default function PrivacyEn() {
             identify any guest.
           </li>
           <li>
+            <strong>Measuring our ads</strong> on Facebook and Instagram with the Meta pixel, on visits
+            to eniu.app from Mexico. Meta may also use that data to decide which ads to show you. Basis:{' '}
+            <em>your consent</em>, which Mexican law takes as given if you know this notice and do not
+            object. You can withdraw it at any time with the button in the previous section.
+          </li>
+          <li>
             <strong>Responding to requests from authorities</strong> where legally required. Basis:{' '}
             <em>legal obligation</em>.
           </li>
         </ul>
         <p>
-          We do not use your data for advertising, we do not sell it to anyone, and we do not take
-          automated decisions producing legal effects concerning you or similarly significantly
+          We do not use the data of your account, your business or your guests for advertising. We do not
+          sell your data to anyone, and we do not take automated decisions producing legal effects concerning you or similarly significantly
           affecting you.
         </p>
       </Seccion>
 
       <Seccion titulo="Who we share it with">
         <p>
-          Only with the providers needed to run the service, and only with what each one needs. They act
-          as processors on our behalf, except Stripe, Google and Apple, which in their relationship with
+          Only with the providers needed to run the service and to measure our ads, and only with what
+          each one needs. They act as processors on our behalf, except Stripe, Google, Apple and Meta,
+          which in their relationship with
           you are controllers of their own processing:
         </p>
         <ul>
@@ -156,6 +183,10 @@ export default function PrivacyEn() {
           <li>
             <strong>Render</strong> hosts the server and the database, and <strong>Vercel</strong> the
             web dashboard and the public site.
+          </li>
+          <li>
+            <strong>Meta Platforms, Inc.</strong>, in the United States, receives the pixel data when you
+            visit eniu.app from Mexico and have not turned it off.
           </li>
           <li>The email provider we use to send you account messages.</li>
         </ul>
@@ -195,6 +226,11 @@ export default function PrivacyEn() {
           <li>
             <strong>On the guest's device</strong> there is nothing to keep: the visit identifier lives
             in memory and disappears when the page is closed.
+          </li>
+          <li>
+            <strong>The Meta pixel cookies</strong> last up to 90 days from your last visit to eniu.app,
+            and we delete them as soon as you turn measurement off. What Meta has already received is kept
+            according to its own policy.
           </li>
         </ul>
       </Seccion>

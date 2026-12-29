@@ -1,4 +1,5 @@
 import { LegalDoc, Seccion } from '../../components/LegalDoc.jsx'
+import { MeasurementSwitch } from '../../components/Measurement.jsx'
 import {
   ACTUALIZADA,
   CONTACTO,
@@ -94,12 +95,30 @@ export default function PrivacyEs() {
           almacenamos tu dirección IP ni tu nombre.
         </p>
         <p>
-          No guardamos nada en tu dispositivo: ni cookies, ni almacenamiento local, ni identificadores
-          que sobrevivan a la visita. Mientras la página está abierta se usa un identificador aleatorio
+          En los menús no guardamos nada en tu dispositivo: ni cookies, ni almacenamiento local, ni
+          identificadores que sobrevivan a la visita. Mientras la página está abierta se usa un identificador aleatorio
           que vive sólo en la memoria del navegador y desaparece al cerrarla, y que se transforma con
           HMAC-SHA256 antes de guardarse en nuestros sistemas. Por eso el menú no te pide permiso para
           nada: no hay nada que permitir. Como contrapartida, si vuelves otro día no te reconocemos, y
           la estadística cuenta visitas, no personas.
+        </p>
+        <p>
+          <strong>Si visitas eniu.app desde México</strong>, usamos el píxel de Meta para saber qué
+          anuncios de Facebook e Instagram nos traen visitas. Meta recibe la página que abriste y la
+          dirección con la que llegaste, que indica el anuncio; si pulsaste un botón para crear tu
+          cuenta; tu dirección IP y datos de tu navegador. Para reconocer tu navegador guarda en él las
+          cookies <strong>_fbp</strong> y <strong>_fbc</strong>. No le enviamos tu nombre, tu correo, tu
+          teléfono ni ningún dato de tu cuenta o de tu negocio.
+        </p>
+        <p>
+          El píxel sólo está en este sitio: no se carga en el panel, en la aplicación móvil ni en los
+          menús publicados. Tampoco si tu navegador tiene una zona horaria de fuera de México o envía la
+          señal Global Privacy Control. Te avisamos al entrar, y puedes apagarlo ahí o aquí mismo:
+        </p>
+        <MeasurementSwitch />
+        <p>
+          Tu elección se guarda en el almacenamiento local de tu navegador, sólo para recordarla. Si
+          borras los datos del sitio, te volveremos a avisar.
         </p>
       </Seccion>
 
@@ -136,22 +155,29 @@ export default function PrivacyEs() {
             identifican a ningún comensal.
           </li>
           <li>
+            <strong>Medir nuestros anuncios</strong> en Facebook e Instagram con el píxel de Meta, en
+            las visitas a eniu.app desde México. Meta también puede usar esos datos para decidir qué
+            anuncios mostrarte. Base: <em>tu consentimiento</em>, que la ley mexicana entiende dado si
+            conoces este aviso y no te opones. Puedes retirarlo cuando quieras con el botón de la sección
+            anterior.
+          </li>
+          <li>
             <strong>Atender requerimientos de autoridades</strong> cuando legalmente proceda. Base:{' '}
             <em>obligación legal</em>.
           </li>
         </ul>
         <p>
-          No usamos tus datos para publicidad, no los vendemos a nadie y no tomamos decisiones
-          automatizadas que produzcan efectos jurídicos sobre ti ni te afecten significativamente de
+          No usamos para publicidad los datos de tu cuenta, de tu negocio ni de tus comensales. No
+          vendemos tus datos a nadie y no tomamos decisiones automatizadas que produzcan efectos jurídicos sobre ti ni te afecten significativamente de
           modo similar.
         </p>
       </Seccion>
 
       <Seccion titulo="Con quién los compartimos">
         <p>
-          Sólo con los proveedores necesarios para que el servicio funcione, y únicamente con lo que
-          cada uno necesita. Actúan como encargados del tratamiento por cuenta nuestra, salvo Stripe,
-          Google y Apple, que en su relación contigo son responsables de su propio tratamiento:
+          Sólo con los proveedores necesarios para que el servicio funcione y para medir nuestros
+          anuncios, y únicamente con lo que cada uno necesita. Actúan como encargados del tratamiento por
+          cuenta nuestra, salvo Stripe, Google, Apple y Meta, que en su relación contigo son responsables de su propio tratamiento:
         </p>
         <ul>
           <li>
@@ -168,6 +194,10 @@ export default function PrivacyEs() {
           <li>
             <strong>Render</strong> aloja el servidor y la base de datos, y <strong>Vercel</strong> el
             panel web y el sitio público.
+          </li>
+          <li>
+            <strong>Meta Platforms, Inc.</strong>, en Estados Unidos, recibe los datos del píxel cuando
+            visitas eniu.app desde México y no lo has apagado.
           </li>
           <li>
             El proveedor de correo que usamos para enviarte mensajes de cuenta.
@@ -209,6 +239,11 @@ export default function PrivacyEs() {
           <li>
             <strong>En el dispositivo del comensal</strong> no queda nada que conservar: el
             identificador de la visita vive en memoria y desaparece al cerrar la página.
+          </li>
+          <li>
+            <strong>Las cookies del píxel de Meta</strong> duran hasta 90 días desde tu última visita a
+            eniu.app, y las borramos en cuanto apagas la medición. Lo que Meta ya recibió se conserva
+            según su propia política.
           </li>
         </ul>
       </Seccion>

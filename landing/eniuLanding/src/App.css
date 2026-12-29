@@ -95,6 +95,16 @@ em { font-style:normal; color:var(--text); background:linear-gradient(transparen
 .legal-section li:last-child { margin-bottom:0; }
 .legal-section a { font-weight:700; text-decoration:underline; text-underline-offset:4px; }
 .legal-section a:hover { color:var(--yellow-deep); }
+/* Aviso de medición: una franja abajo que no tapa la página ni la bloquea. */
+.measure-notice { @apply fixed z-40 flex items-center justify-between gap-5 rounded-[18px] border; left:16px; right:16px; bottom:max(16px,env(safe-area-inset-bottom)); max-width:680px; margin-inline:auto; padding:12px 14px 12px 20px; border-color:var(--line); background:var(--surface); box-shadow:0 9px 24px #1111111f; }
+.measure-notice p { margin:0; font-size:13px; line-height:1.5; }
+.measure-notice p a { font-weight:700; text-underline-offset:3px; white-space:nowrap; }
+.measure-actions { @apply flex shrink-0 gap-2; }
+.measure-notice button,.measure-switch button { @apply cursor-pointer rounded-full border px-4 text-[13px] font-bold; min-height:44px; border-color:var(--line); background:transparent; color:var(--text); }
+.measure-notice button.accept { background:var(--yellow); border-color:var(--yellow); color:var(--ink); }
+.measure-notice button:focus-visible,.measure-switch button:focus-visible { outline:3px solid var(--yellow-deep); outline-offset:2px; }
+.measure-switch { margin:0 0 14px; }
+@media (max-width:640px) { .measure-notice { flex-direction:column; align-items:stretch; gap:10px; padding:14px; }.measure-actions button { flex:1; padding-inline:8px; } }
 .support-lead { color:var(--muted); font-size:16px; line-height:1.7; margin:20px 0 0; max-width:60ch; }
 .support-card { @apply grid gap-6 rounded-[20px] border p-7; grid-template-columns:repeat(3,1fr); margin:34px 0 8px; border-color:var(--line); background:var(--surface); }
 .support-card span { display:block; font:800 10px/1 'Manrope',sans-serif; letter-spacing:1.6px; text-transform:uppercase; color:var(--muted); margin:0 0 9px; }

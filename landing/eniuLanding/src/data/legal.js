@@ -30,8 +30,8 @@ export const REPRESENTANTE_RU = null
 
 // La fecha del encabezado marca cuándo cambió el texto, no cuándo se movió de
 // sitio: mudar los documentos de dominio no los modifica.
-export const ACTUALIZADA = '13 de septiembre de 2026'
+export const ACTUALIZADA = '29 de diciembre de 2026'
 
 // La misma fecha, escrita como se escribe en cada idioma. Se mantienen juntas
 // para que actualizar el documento no deje una de las dos atrás.
-export const ACTUALIZADA_EN = 'September 13, 2026'
+export const ACTUALIZADA_EN = 'December 29, 2026'

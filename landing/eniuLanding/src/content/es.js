@@ -475,6 +475,19 @@ export default {
     footSuffix: '.',
   },
 
+  measurement: {
+    label: 'Medición de anuncios',
+    notice: 'Usamos cookies de Meta para saber qué anuncios nos traen visitas.',
+    more: 'Qué se envía',
+    decline: 'No medir mi visita',
+    accept: 'Entendido',
+    isOn: 'La medición está activa en este navegador.',
+    isOff: 'La medición está apagada en este navegador.',
+    turnOff: 'Dejar de medir mis visitas',
+    turnOn: 'Permitir la medición',
+    notMeasured: 'En este navegador no medimos tu visita.',
+  },
+
   legal: {
     updatedLabel: 'Última actualización:',
     // El aviso de versión de referencia sólo aparece en inglés, donde hace

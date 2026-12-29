@@ -6,6 +6,9 @@ import { useLanguage } from './languageContext.js'
 import { useReveal } from './useReveal.js'
 import { LANGUAGE_CODES, contentFor, equivalentPath, pageKeyFromPath } from './content/index.js'
 import { SiteFooter, SiteHeader } from './components/Layout.jsx'
+import { MeasurementNotice } from './components/Measurement.jsx'
+import { appUrl } from './data/site.js'
+import { trackPageView, trackSignupClick } from './metaPixel.js'
 import Home from './pages/Home.jsx'
 import Onboarding from './pages/Onboarding.jsx'
 import Privacy from './pages/Privacy.jsx'
@@ -60,6 +63,30 @@ function useDocumentLanguage(pageKey, language, title) {
   }, [pageKey])
 }
 
+/**
+ * Avisa al píxel de cada página vista y de cada clic hacia el registro.
+ *
+ * El clic se escucha en el documento y no botón por botón: son nueve repartidos
+ * por el sitio, y el que se añada mañana queda medido sin acordarse de nada.
+ */
+function useMeasurement(pageKey, path) {
+  useEffect(() => {
+    // Una ruta desconocida redirige enseguida a la portada, que ya cuenta.
+    if (pageKey) trackPageView()
+  }, [pageKey, path])
+
+  useEffect(() => {
+    const onClick = (event) => {
+      const link = event.target.closest?.('a[href]')
+      if (!link || link.getAttribute('href') !== appUrl) return
+      const plan = link.closest('[data-plan]')?.dataset.plan
+      trackSignupClick(plan ? `plan-${plan}` : link.closest('section[id]')?.id || 'otro')
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
+}
+
 function Site() {
   const { path, hash, key, navigate } = useRouter()
   const { language, content } = useLanguage()
@@ -69,6 +96,7 @@ function Site() {
 
   useReveal(key)
   useDocumentLanguage(pageKey || 'home', language, content.meta[pageKey || 'home'])
+  useMeasurement(pageKey, path)
 
   // Una ruta desconocida cae a la portada, pero a la del idioma que pedía:
   // quien escribe mal una dirección en inglés no debería acabar en español.
@@ -83,6 +111,7 @@ function Site() {
       <SiteHeader />
       <Page />
       <SiteFooter />
+      <MeasurementNotice />
     </div>
   )
 }
