@@ -24,3 +24,9 @@ export async function printRaw(printer, bytes) {
   if (!isDesktop()) throw new Error("not-desktop");
   return invoke("print_raw", { printer, data: Array.from(bytes) });
 }
+
+/** Guarda un archivo en la carpeta Descargas del equipo y lo muestra en el Explorador. Devuelve la ruta. */
+export async function saveDownload(name, bytes) {
+  if (!isDesktop()) throw new Error("not-desktop");
+  return invoke("save_download", { name, data: Array.from(bytes) });
+}

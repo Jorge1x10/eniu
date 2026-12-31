@@ -10,6 +10,7 @@ import { resolveTemplate } from "../../Templates/templates/templateRegistry";
 import { adaptPublicMenu } from "../utils/publicMenuAdapter";
 import { publicationErrorMessage, usePublicationService } from "../services/publicationService";
 import { useTranslation } from "react-i18next";
+import { downloadDataUrl } from "../../../services/downloadFile";
 
 function sourceUrl(url, source) {
   if (!url) return null;
@@ -122,12 +123,11 @@ export default function PublicationPage() {
         errorCorrectionLevel: "M", margin: 4, width: 1024,
         color: { dark: "#111111", light: "#FFFFFF" },
       });
-      const anchor = document.createElement("a");
       const safeSlug = publication.public_slug.replace(/[^a-z0-9-]/g, "");
-      anchor.download = `qr-${safeSlug}.png`; anchor.href = dataUrl;
-      document.body.appendChild(anchor); anchor.click(); anchor.remove();
-    } catch {
-      setActionError(t("No pudimos descargar el código QR."));
+      const savedAt = await downloadDataUrl(dataUrl, `qr-${safeSlug}.png`);
+      if (savedAt) setMessage(t("Se guardó en Descargas: {{path}}", { path: savedAt }));
+    } catch (reason) {
+      setActionError(typeof reason === "string" ? reason : t("No pudimos descargar el código QR."));
     } finally { setIsDownloading(false); }
   }
 

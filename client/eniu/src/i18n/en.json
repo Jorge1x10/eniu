@@ -1144,6 +1144,7 @@
   "Más tarde": "Later",
   "Descarga de la actualización": "Update download",
   "Actualizar y reiniciar": "Update and restart",
+  "Se guardó en Descargas: {{path}}": "Saved to Downloads: {{path}}",
   "Abierto · Cierra a las {{time}}": "Open · Closes at {{time}}",
   "Cerrado": "Closed",
   "Cerrado · Abre hoy a las {{time}}": "Closed · Opens today at {{time}}",

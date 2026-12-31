@@ -95,9 +95,11 @@ function TablesManager({ business }) {
   async function download(table) {
     setActionError("");
     try {
-      await downloadTableQr(table);
-    } catch {
-      setActionError(t("No pudimos generar el QR. Intenta nuevamente."));
+      const savedAt = await downloadTableQr(table);
+      if (savedAt) setNotice(t("Se guardó en Descargas: {{path}}", { path: savedAt }));
+    } catch (reason) {
+      // El programa de escritorio dice por qué no pudo guardar (p. ej. sin permiso en Descargas).
+      setActionError(typeof reason === "string" ? reason : t("No pudimos generar el QR. Intenta nuevamente."));
     }
   }
 
