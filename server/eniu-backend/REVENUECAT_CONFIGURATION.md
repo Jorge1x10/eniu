@@ -37,7 +37,8 @@ Esto es lo que más tarda y no depende del repositorio.
    segunda suscripción. **El identificador del producto Pro debe contener
    `pro` como palabra** (`eniu_pro_monthly`, `eniu.pro.annual`): el paywall de
    la app separa los paquetes de la oferta por plan con esa regla
-   (`planOf` en `src/app/paywall.tsx`); todo lo demás se muestra como Esencial.
+   (`planOf` en `src/app/paywall.tsx`), además de la oferta de la que viene;
+   todo lo demás se muestra como Esencial.
 3. Genera una **In-App Purchase Key** para dársela a RevenueCat.
 4. Crea cuentas de prueba (Sandbox Testers) en Users and Access.
 
@@ -56,8 +57,19 @@ cuenta de servicio con acceso a la API de Play.
    backend traduce entitlement → plan en `REVENUECAT_ENTITLEMENTS`
    (`app/modules/billing/plans.py`). Un entitlement que no esté ahí no concede
    nada y queda registrado como error.
-4. Crea una oferta (offering) con los productos de los dos planes, que es lo que la app pedirá
-   para pintar el paywall con el precio real de la tienda.
+4. Crea las ofertas (offerings) que la app pide para pintar el paywall con el
+   precio real de la tienda:
+   - La oferta **actual** (`default`, marcada como Current) sólo con el
+     producto de **Esencial**.
+   - Una oferta aparte con identificador **`pro`** (no Current) con el
+     producto de **Pro**.
+
+   No pongas Pro en la oferta actual: la build 2.2.0 (build 9) de la App
+   Store pinta cada paquete de la oferta actual como Esencial, sin nombre de
+   plan, y quien la tenga vería un segundo precio con los beneficios de
+   Esencial. Las versiones nuevas leen las dos ofertas (`PRO_OFFERING` en
+   `src/features/billing/purchases.ts`). Cuando nadie use ya la 2.2.0 se
+   puede juntar todo en la oferta actual: la app separa los planes igual.
 
 ## Webhook
 
